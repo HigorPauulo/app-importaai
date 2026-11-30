@@ -8,6 +8,8 @@ Registro do uso de ferramentas de IA, conforme a §9.1 do Norteador. Mantido ao 
 
 **Claude (Claude Code)**, da Anthropic, usado como assistente em linha de comando e integrado ao Figma.
 
+**Codex**, da OpenAI, usado como assistente de análise, implementação e verificação da integração entre o aplicativo e a API.
+
 ## Finalidades
 
 | Período | Finalidade | Material | Revisão da equipe |
@@ -18,6 +20,7 @@ Registro do uso de ferramentas de IA, conforme a §9.1 do Norteador. Mantido ao 
 | Semana 9 | Redação dos casos de teste e da rastreabilidade | Plano de testes, rastreabilidade | Casos conferidos contra os requisitos |
 | Semana 9 | Proposta das regras de versionamento, do CI e da configuração do assistente | `CONTRIBUTING.md`, `CLAUDE.md`, `.github/`, `.claude/` | Regras revisadas e aprovadas pela equipe no PR |
 | a partir do Ciclo 1 | Apoio à codificação | `app/`, `api/` | a registrar por ciclo |
+| Semana 18 | Revisão do PR das telas e construção da integração com a API e o PostgreSQL | Sessão, sincronização, câmbio, rastreio simulado, administração, lembretes, Compose e tela de teste local | Validação automatizada e revisão do integrante na branch de integração |
 
 ## Responsabilidade
 

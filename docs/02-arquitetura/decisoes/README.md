@@ -14,5 +14,6 @@ Cada decisão relevante tem um registro com contexto, alternativas descartadas e
 | [008](adr-008-protocolo-de-sincronizacao.md) | Cursor por transação, trava otimista e envio idempotente | aceita |
 | [009](adr-009-sessao-e-revogacao.md) | Token de acesso curto e renovação opaca com rotação | aceita |
 | [010](adr-010-ocorrencia-de-alerta.md) | Um alerta por ocorrência, com livro de ocorrências | aceita |
+| [011](adr-011-cobertura-do-cambio.md) | PTAX para USD e EUR, AwesomeAPI para CNY | adotada na integração, revisão da equipe pendente |
 
 **Modelo:** Status · Contexto · Decisão · Alternativas consideradas · Consequências · Reavaliar se (quando houver gatilho claro).

@@ -17,10 +17,11 @@ type SignInScreenProps = {
   signIn: SignIn;
   onSignedIn: () => void;
   onCreateAccount: () => void;
+  onTestConnection?: () => void;
 };
 
 // T01 · Entrar (RF-02).
-export function SignInScreen({ initialEmail = '', signIn, onSignedIn, onCreateAccount }: SignInScreenProps) {
+export function SignInScreen({ initialEmail = '', signIn, onSignedIn, onCreateAccount, onTestConnection }: SignInScreenProps) {
   const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<CredentialErrors>({});
@@ -100,6 +101,7 @@ export function SignInScreen({ initialEmail = '', signIn, onSignedIn, onCreateAc
               Ainda não tem conta?
             </Text>
             <Button label="Criar conta" variant="secondary" onPress={onCreateAccount} style={styles.fullWidth} />
+            {onTestConnection && <Button label="Teste de conexão" variant="text" onPress={onTestConnection} />}
             <View style={styles.security}>
               <Icon name="shield" size={14} />
               <Text variant="caption12" color="textMuted">

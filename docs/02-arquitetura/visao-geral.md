@@ -142,9 +142,9 @@ sequenceDiagram
     Note over App: rede volta, app abre ou usuário puxa a lista
     App->>API: POST /sync/push (lote de alterações)
     API-->>App: resultado por item: aceito ou recusado com código
-    App->>API: GET /sync/pull?since=última sincronização
+    App->>API: GET /sync/pull?cursor=último cursor
     API-->>App: o que mudou: lojas, ofertas, compras, eventos, situações, alertas, cotações, parâmetros
-    App->>App: aplica no SQLite e guarda o novo instante
+    App->>App: aplica no SQLite e guarda o novo cursor
 ```
 
 | Aspecto | Decisão |

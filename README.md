@@ -15,7 +15,7 @@ Aplicativo Android para quem compra no exterior: **estima o custo final antes da
 | Compara ofertas do mesmo produto e aponta a mais barata | Avisa de taxa, atraso, pacote parado e prazo de reclamação |
 | Transforma a oferta escolhida em compra | Consolida gastos, impostos e pontualidade das lojas |
 
-Tudo funciona sem conexão e sincroniza quando a rede volta. Um perfil de administrador cuida de contas, câmbio, parâmetros fiscais e da integração, sem acesso às compras dos usuários.
+Depois do primeiro acesso, o comprador pode consultar, simular e cadastrar sem conexão. As alterações sincronizam quando a rede volta. O perfil de administrador cuida de contas, câmbio, parâmetros fiscais e da integração, com o acervo dos compradores protegido.
 
 ## Como funciona
 
@@ -23,7 +23,7 @@ Tudo funciona sem conexão e sincroniza quando a rede volta. Um perfil de admini
 |---|---|
 | App | React Native, Expo e TypeScript, com SQLite no aparelho |
 | API | Java 21 e Spring Boot 4, com JDBC, DAOs e PostgreSQL 18 |
-| Integrações | Fonte de rastreio, fonte de cotação e notificações push |
+| Integrações | Rastreio simulado, câmbio real e lembretes nativos de taxa |
 
 O app lê e grava primeiro no aparelho e sincroniza com a API em segundo plano. A API importa o rastreio, calcula a situação das compras e dispara os alertas. Detalhes na [arquitetura](docs/02-arquitetura/visao-geral.md).
 
@@ -33,23 +33,64 @@ O app lê e grava primeiro no aparelho e sincroniza com a API em segundo plano. 
 app/          aplicativo (Expo)
 api/          serviço (Spring Boot)
 docs/         documentação
-compose.yml   PostgreSQL para desenvolvimento
+compose.yml   API e PostgreSQL para desenvolvimento
 ```
 
 ## Como rodar
 
-> A estrutura de código é criada no Ciclo 1. Esta seção será completada com a primeira versão executável.
+### Docker e emulador do Android Studio
 
-Requisitos: Node 24, Java 21, Docker.
+Use Docker Desktop com contêineres Linux, Node 24, Java 21 e Android Studio com o Android SDK. Na raiz do repositório, copie `.env.example` para `.env` se o arquivo ainda não existir. Preencha `POSTGRES_PASSWORD` e `IMPORTAAI_JWT_SECRET` com valores próprios. O segredo do JWT precisa ter pelo menos 32 bytes. Para criar a primeira conta administrativa, preencha `IMPORTAAI_ADMIN_EMAIL` e `IMPORTAAI_ADMIN_PASSWORD` antes de iniciar a API.
 
-```bash
-cp .env.example .env            # preencher as variáveis
-docker compose up -d            # PostgreSQL
-cd api && ./mvnw spring-boot:run
-cd app && npm install && npx expo start
+```powershell
+docker compose up --build -d
+docker compose ps
+Invoke-RestMethod http://localhost:8080/api/v1/health
 ```
 
-O APK de demonstração e as credenciais de teste de cada perfil serão publicados aqui na entrega da N2.
+O Compose espera o PostgreSQL aceitar conexões antes de iniciar a API. O Flyway cria o esquema na primeira inicialização. Se o comando de saúde falhar durante a subida, acompanhe `docker compose logs -f api` e repita quando a API terminar de iniciar. A resposta esperada é `{"status":"UP"}`.
+
+Abra o emulador pelo **Device Manager** no Android Studio. Na raiz do repositório, copie `app/.env.example` para `app/.env` se necessário. O endereço `http://10.0.2.2:8080/api/v1` aponta para a porta publicada no computador a partir do emulador. Se mudar `IMPORTAAI_API_PORT` no Compose, ajuste a porta em `app/.env` e reinicie o Expo.
+
+```powershell
+Set-Location app
+npm ci
+npm run android
+```
+
+Para usar o Expo Go no emulador com um SDK compatível, rode `npx expo start --android` no lugar de `npm run android`. Para compilar o Android no Windows, prefira um checkout com caminho curto, como `C:\dev\iai`, caso o Ninja indique que um caminho ultrapassou 260 caracteres.
+
+Na tela **Entrar**, abra **Teste de conexão** e toque em **Testar conexão**. A tela usa o visual da T01 do PR #6 e consulta `GET /health` pelo mesmo cliente HTTP do login. A confirmação **API conectada** indica que o emulador alcançou o servidor. Volte e toque em **Criar conta** para verificar também o cadastro no PostgreSQL.
+
+Para exercitar a falha de conexão, execute `docker compose stop api` na raiz e repita o teste. Suba de novo com `docker compose up -d api`. Os dados do banco ficam no volume do Compose.
+
+### API fora do Docker e APK
+
+Para executar a API no computador com o PostgreSQL do Compose, suba apenas o banco com `docker compose up -d db` e rode `.\mvnw.cmd spring-boot:run` dentro de `api/`. Em Linux ou macOS, use `sh ./mvnw spring-boot:run`. Para usar outro PostgreSQL 18, informe a conexão com `IMPORTAAI_DB_URL`, `POSTGRES_USER` e `POSTGRES_PASSWORD`.
+
+Para gerar o APK com a infraestrutura Expo, configure `EXPO_PUBLIC_API_URL` no ambiente do build com a URL HTTPS da API e execute `npx eas-cli build --platform android --profile preview` dentro de `app/`.
+
+Para testar por USB um APK de laboratório compilado com `http://127.0.0.1:8080/api/v1`, deixe a API na porta 8080 e conecte o Android com depuração USB ativa. Execute os comandos na raiz do repositório, com o `adb` do Android SDK no PATH.
+
+```powershell
+adb reverse tcp:8080 tcp:8080
+adb install -r app/android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+### Roteiro de demonstração
+
+1. Entre como administrador e publique os parâmetros de teste para a simulação. O Banco Central fornece as cotações de USD e EUR, e a AwesomeAPI fornece CNY. Também é possível gravar uma cotação manual.
+2. Crie uma conta compradora. Em **Perfil → Minhas lojas**, cadastre uma loja e faça uma compra ou converta uma oferta.
+3. Com a conta já autenticada, ative o modo avião e registre outra compra. Reconecte, confira a sincronização no Perfil e abra a mesma conta em outro aparelho.
+4. Para demonstrar o rastreio simulado, inicie a API com `IMPORTAAI_TRACKING_SIMULATED=true` e use `IMPORTAAI01` para taxa a registrar, `IMPORTAAI02` para trânsito ou `IMPORTAAI03` para entrega. A rotina roda a cada 20 minutos. Para uma sessão de demonstração, use `IMPORTAAI_TRACKING_INTERVAL=5000` antes de iniciar a API. Depois que a compra chegar ao servidor, aguarde a consulta e toque em **Perfil → Sincronizar agora**.
+5. Ative os lembretes em **Perfil**. Registre valor e vencimento da taxa na compra. O app agenda os avisos de 5 dias, 2 dias e do vencimento no aparelho.
+
+O rastreio deste ambiente usa eventos simulados. Os alertas do servidor aparecem na aba **Alertas** após a sincronização. O envio remoto pelo serviço de push da Expo ainda está pendente.
+
+### Testes
+
+- App, em `app/`: `npm run lint -- --max-warnings=0`, `npx tsc --noEmit` e `npm test -- --ci`.
+- API, em `api/`: `sh ./mvnw verify` ou `.\mvnw.cmd verify`. Para rodar o teste HTTP, configure `IMPORTAAI_E2E_DB`, `IMPORTAAI_E2E_USER` e `IMPORTAAI_E2E_PASSWORD` com um banco vazio de testes. A CI fornece um PostgreSQL efêmero.
 
 ## Documentação
 
