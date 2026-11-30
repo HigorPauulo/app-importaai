@@ -1,52 +1,43 @@
-import type { SignIn, SignInFailure } from '../domain/signIn';
-import type { SignUp, SignUpFailure } from '../domain/signUp';
+import { ApiError, requestApi } from '@/shared/api/client';
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL;
+import type { SignIn } from '../domain/signIn';
+import type { SignUp } from '../domain/signUp';
+import type { Session } from './SessionProvider';
 
-type ApiError = { code?: string; retryAfterSeconds?: number };
+type SaveSession = (session: Session) => Promise<void>;
 
-// Guardar a sessão devolvida entra com a US-02, junto do contrato de resposta de sucesso.
-async function post(path: string, body: object): Promise<ApiError | null | 'OFFLINE'> {
-  let response: Response;
-  try {
-    response = await fetch(`${API_URL}${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-  } catch {
-    return 'OFFLINE';
-  }
-  if (response.ok) return null;
-  // Corpo vazio, "null" ou fora do formato vira erro sem código, e não exceção: senão o botão
-  // ficaria carregando para sempre.
-  const errorBody: unknown = await response.json().catch(() => null);
-  return typeof errorBody === 'object' && errorBody !== null ? errorBody : {};
+export function signInWith(saveSession: SaveSession): SignIn {
+  return async ({ email, password }) => {
+    try {
+      await saveSession(await requestApi<Session>('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email: email.trim(), password }),
+      }));
+      return null;
+    } catch (error) {
+      if (error instanceof ApiError) {
+        const { code, retryAfterSeconds } = error;
+        if (code === 'INVALID_CREDENTIALS' || code === 'ACCOUNT_BLOCKED' || code === 'OFFLINE') return { code };
+        if (code === 'ACCOUNT_LOCKED') return { code, retryAfterSeconds: retryAfterSeconds ?? 900 };
+      }
+      return { code: 'UNAVAILABLE' };
+    }
+  };
 }
 
-// POST /auth/login (api.md, RF-02).
-export const signIn: SignIn = async ({ email, password }) => {
-  const error = await post('/auth/login', { email: email.trim(), password });
-  if (error === null) return null;
-  if (error === 'OFFLINE') return { code: 'OFFLINE' };
-  return toSignInFailure(error);
-};
-
-// POST /auth/register (api.md, RF-01).
-export const signUp: SignUp = async ({ name, email, password }) => {
-  const error = await post('/auth/register', { name: name.trim(), email: email.trim(), password });
-  if (error === null) return null;
-  if (error === 'OFFLINE') return { code: 'OFFLINE' };
-  return toSignUpFailure(error);
-};
-
-function toSignInFailure({ code, retryAfterSeconds }: ApiError): SignInFailure {
-  if (code === 'INVALID_CREDENTIALS' || code === 'ACCOUNT_BLOCKED') return { code };
-  // Sem o campo, vale o prazo inteiro do bloqueio de RF-02 (15 minutos).
-  if (code === 'ACCOUNT_LOCKED') return { code, retryAfterSeconds: retryAfterSeconds ?? 900 };
-  return { code: 'UNAVAILABLE' };
-}
-
-function toSignUpFailure({ code }: ApiError): SignUpFailure {
-  return code === 'EMAIL_TAKEN' ? { code } : { code: 'UNAVAILABLE' };
+export function signUpWith(saveSession: SaveSession): SignUp {
+  return async ({ name, email, password }) => {
+    try {
+      await saveSession(await requestApi<Session>('/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({ name: name.trim(), email: email.trim(), password }),
+      }));
+      return null;
+    } catch (error) {
+      if (error instanceof ApiError && (error.code === 'EMAIL_TAKEN' || error.code === 'OFFLINE')) {
+        return { code: error.code };
+      }
+      return { code: 'UNAVAILABLE' };
+    }
+  };
 }

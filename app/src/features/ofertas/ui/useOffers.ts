@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import { listAllExchangeRates, listTaxParameters } from '@/features/referencia/data/currencyRepository';
 import type { ExchangeRate } from '@/features/referencia/domain/currencyConverter';
 import type { TaxParameters } from '@/features/referencia/domain/taxParameters';
+import { useSync } from '@/shared/sync/SyncProvider';
 
 import { listOffers } from '../data/offerRepository';
 import type { OfferListItem } from '../domain/offerList';
@@ -17,6 +18,7 @@ export type OffersState =
 // Ofertas, cotações e parâmetros fiscais do SQLite: a simulação funciona sem rede (RF-20).
 export function useOffers(): { state: OffersState; reload: () => Promise<void> } {
   const db = useSQLiteContext();
+  const { version } = useSync();
   const [state, setState] = useState<OffersState>({ status: 'loading' });
 
   const load = useCallback(async () => {
@@ -30,8 +32,8 @@ export function useOffers(): { state: OffersState; reload: () => Promise<void> }
 
   useFocusEffect(
     useCallback(() => {
-      load();
-    }, [load]),
+      if (version >= 0) void load();
+    }, [load, version]),
   );
 
   return { state, reload: load };
