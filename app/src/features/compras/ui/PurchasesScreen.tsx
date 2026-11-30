@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { toIsoDate } from '@/shared/date';
+import { useSync } from '@/shared/sync/SyncProvider';
 import { Button, Chip, FloatingButton, Header, ListSection, Screen, SearchField, type EmptyStateProps } from '@/shared/ui';
 
 import {
@@ -18,14 +19,18 @@ type PurchasesScreenProps = {
   initialQuery?: string;
   onAlertsPress: () => void;
   hasUnreadAlerts?: boolean;
+  initials?: string;
+  onProfilePress?: () => void;
   onSimulatePress: () => void;
   onNewPurchase?: () => void;
   onPurchasePress?: (id: string) => void;
 };
 
 // T03 · Compras (RF-14).
-export function PurchasesScreen({ initialQuery = '', onAlertsPress, hasUnreadAlerts, onSimulatePress, onNewPurchase, onPurchasePress }: PurchasesScreenProps) {
+export function PurchasesScreen({ initialQuery = '', onAlertsPress, hasUnreadAlerts, initials, onProfilePress,
+  onSimulatePress, onNewPurchase, onPurchasePress }: PurchasesScreenProps) {
   const { state, reload } = usePurchases();
+  const { offline, run, lastSuccess } = useSync();
   const [filter, setFilter] = useState<PurchaseFilter>('ALL');
   const [query, setQuery] = useState(initialQuery);
   const today = toIsoDate(new Date());
@@ -64,11 +69,17 @@ export function PurchasesScreen({ initialQuery = '', onAlertsPress, hasUnreadAle
           subtitle={hasPurchases ? `${onTheWay} a caminho` : undefined}
           onAlertsPress={onAlertsPress}
           hasUnreadAlerts={hasUnreadAlerts}
+          initials={initials}
+          onAvatarPress={onProfilePress}
         />
       }
       status={state.status === 'ready' ? (sections.length > 0 ? 'content' : 'empty') : state.status}
       empty={empty}
-      onRetry={reload}
+      onRetry={() => { void run(); void reload(); }}
+      offline={offline ? {
+        lastSyncLabel: lastSuccess ? new Date(lastSuccess).toLocaleString('pt-BR') : 'cadastros no aparelho',
+        onRetry: () => { void run(); },
+      } : undefined}
       toolbar={
         hasPurchases && (
           <>

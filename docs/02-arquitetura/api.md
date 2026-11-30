@@ -18,6 +18,8 @@ Rotas, formatos e erros da API REST consumida pelo app.
 
 ## Rotas
 
+`GET /health` é público e devolve `{"status":"UP"}` quando a API está respondendo. A tela de teste no build de desenvolvimento usa essa rota para verificar a conexão do emulador.
+
 ### Acesso
 
 | Método | Rota | Perfil | Requisito |
@@ -29,6 +31,8 @@ Rotas, formatos e erros da API REST consumida pelo app.
 | GET · PATCH · DELETE | `/me` | autenticado | RF-03; excluir a conta revoga todas as sessões e apaga o acervo |
 | POST | `/devices` | autenticado | Registro do token de push, após cada login; o token passa ao usuário da sessão |
 
+Cadastro responde `201`. Login e renovação respondem `200`. Os três devolvem o mesmo objeto, com `user` (campos `id`, `name`, `email` e `role`), `accessToken`, `refreshToken` e `expiresIn` em segundos. O perfil pode ser `BUYER` ou `ADMIN`. A renovação aceita o corpo `{ "refreshToken": "..." }`. `GET /me` e `PATCH /me` devolvem o objeto de perfil.
+
 ### Sincronização (comprador)
 
 | Método | Rota | Uso |
@@ -37,6 +41,8 @@ Rotas, formatos e erros da API REST consumida pelo app.
 | GET | `/sync/pull?cursor=<cursor>` | Devolve o que mudou desde o cursor, os retratos (situação das compras, alertas, moedas) e o novo cursor. Sem cursor, ou com cursor de mais de 30 dias, devolve tudo com `reset: true` |
 
 Todo o CRUD do comprador passa pela sincronização, porque o app grava primeiro no aparelho. Cada item enviado leva `mutationId` (idempotência) e `baseVersion` (trava otimista); a resposta é por item. Protocolo, formatos completos e a tabela de decisão por item em [sincronização](sincronizacao.md).
+
+Os nomes de entidade são `store`, `productGroup`, `purchase` e `offer`. Cada resultado ecoa `entity`, `id` e `mutationId` para correlacionar o envio. Cada compra devolve `taxPaidAt` como data de calendário de São Paulo. No envio, a data de calendário é interpretada no mesmo fuso. `createdAt`, `updatedAt` e `archivedAt` são instantes. Preço, frete e taxa são textos decimais.
 
 ```json
 POST /sync/push
@@ -51,7 +57,8 @@ POST /sync/push
   "readNotifications": [1042] }
 
 200 OK
-{ "results": [ { "id": "0192f3a1-…", "status": "accepted", "version": 1 } ] }
+{ "results": [ { "id": "0192f3a1-…", "entity": "purchase",
+  "mutationId": "0192f3a2-0000-7000-8000-000000000002", "status": "accepted", "version": 1 } ] }
 ```
 
 ```json

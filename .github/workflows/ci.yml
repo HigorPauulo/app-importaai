@@ -68,6 +68,24 @@ jobs:
     needs: detect
     if: needs.detect.outputs.api == 'true'
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: importaai_test
+          POSTGRES_USER: importaai_test
+          POSTGRES_PASSWORD: importaai_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U importaai_test -d importaai_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      IMPORTAAI_E2E_DB: jdbc:postgresql://localhost:5432/importaai_test
+      IMPORTAAI_E2E_USER: importaai_test
+      IMPORTAAI_E2E_PASSWORD: importaai_ci
     defaults:
       run:
         working-directory: api
@@ -79,7 +97,7 @@ jobs:
           java-version: "21"
           cache: maven
       - name: Build, testes unitários e de integração
-        run: ./mvnw -B -ntp verify
+        run: sh ./mvnw -B -ntp verify
 
   app:
     name: App (Expo)
