@@ -100,20 +100,23 @@ export async function resolveSyncIssue(db: SQLiteDatabase, issue: SyncIssue, kee
   });
 }
 
+function mutationData(resource: Resource, row: Row): Row {
+  const fields: readonly Field[] = resource.fields;
+  return Object.fromEntries(fields.map(([local, api, money]) => [api, money ? toDecimal(row[local]) : row[local]]));
+}
+
 async function pendingMutations(db: SQLiteDatabase): Promise<Mutation[]> {
   const groups = await Promise.all(resources.map(async (resource) => {
     const rows = await db.getAllAsync<Row>(
       `select * from ${resource.table} where sync_state = 'PENDING' and mutation_id is not null order by updated_at, id`,
     );
-    const fields: readonly Field[] = resource.fields;
     return rows.map((row): Mutation => ({
       entity: resource.entity,
       op: row.deleted_at ? 'delete' : 'upsert',
       id: String(row.id),
       mutationId: String(row.mutation_id),
       baseVersion: Number(row.row_version),
-      ...(row.deleted_at ? {} : { data: Object.fromEntries(fields.map(([local, api, money]) =>
-        [api, money ? toDecimal(row[local]) : row[local]])) }),
+      ...(row.deleted_at ? {} : { data: mutationData(resource, row) }),
     }));
   }));
   return [
@@ -140,16 +143,22 @@ export async function synchronize(db: SQLiteDatabase, request: RequestApi, owner
           entry.mutationId === result.mutationId);
         const resource = resources.find(({ entity }) => entity === result.entity);
         if (!resource || !item) throw new Error('Resultado inesperado da sincronização.');
+        const local = await txn.getFirstAsync<Row>(
+          `select * from ${resource.table} where id = ? and mutation_id = ? and row_version = ? and sync_state = 'PENDING'`,
+          item.id, item.mutationId, item.baseVersion,
+        );
+        if (!local) continue;
+        // O id continua igual durante o envio. Só o conteúdo confirmado pode sair da fila.
+        const unchanged = local.deleted_at ? item.op === 'delete' :
+          item.op === 'upsert' && Object.entries(mutationData(resource, local)).every(([key, value]) => item.data?.[key] === value);
         if (result.status === 'accepted') {
           if (result.version === undefined) throw new Error('Versão ausente na sincronização.');
           await txn.runAsync(
-            `update ${resource.table} set row_version = ?,
-              sync_state = case when mutation_id = ? then 'SYNCED' else sync_state end,
-              sync_error_code = null, conflict_snapshot = null
-              where id = ? and row_version = ? and sync_state = 'PENDING'`,
-            result.version, item.mutationId, item.id, item.baseVersion,
+            `update ${resource.table} set row_version = ?, sync_state = ?, mutation_id = ?,
+              sync_error_code = null, conflict_snapshot = null where id = ?`,
+            result.version, unchanged ? 'SYNCED' : 'PENDING', unchanged ? null : uuidV7(), item.id,
           );
-        } else {
+        } else if (unchanged) {
           await txn.runAsync(
             `update ${resource.table} set sync_state = 'REJECTED', sync_error_code = ?, conflict_snapshot = ?
               where id = ? and mutation_id = ?`,

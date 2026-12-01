@@ -105,13 +105,14 @@ class SyncService {
             }
             return accept(item, version);
         }
-        if (mutation.equals(current.mutation())) {
-            return accept(item, current.version());
-        }
+        boolean retry = mutation.equals(current.mutation());
         if (current.data().get("deletedAt") != null) {
+            if (retry && delete) {
+                return accept(item, current.version());
+            }
             throw ApiError.notFound();
         }
-        if (current.version() != item.baseVersion()) {
+        if (!retry && current.version() != item.baseVersion()) {
             return reject(item, new ApiError(409, "SYNC_CONFLICT", "Alterado em outro aparelho."), current.data());
         }
 
@@ -119,6 +120,9 @@ class SyncService {
         if (delete) {
             validateDelete(user, entity, id);
         } else {
+            if (retry && dao.matches(entity, user, id, changes)) {
+                return accept(item, current.version());
+            }
             validate(user, entity, id, current.data(), changes);
         }
         Integer version = dao.update(entity, user, id, mutation, current.version(), changes, delete);

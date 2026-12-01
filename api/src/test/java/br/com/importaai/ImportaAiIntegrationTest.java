@@ -143,6 +143,42 @@ class ImportaAiIntegrationTest {
         return send("GET", "/sync/pull", token, null, 200).path("purchaseStates").get(0).path("status").asString();
     }
 
+    @Test
+    void reappliesEditedPurchaseAfterLostResponseWithoutOverwritingAnotherDevice() throws Exception {
+        String access = register("Comprador CT-63").path("accessToken").asString();
+        String store = uuidV7();
+        String id = uuidV7();
+        var date = LocalDate.now(ZoneId.of("America/Sao_Paulo"));
+        var create = mutation("purchase", id, 0, Map.of("productDescription", "Fone", "storeId", store,
+                "trackingCode", "IMPORTAAI63", "purchaseDate", date.toString(),
+                "promisedDate", date.plusDays(1).toString(), "amount", "18.0", "currency", "CNY"));
+        try {
+            send("POST", "/sync/push", access, Map.of("items", List.of(
+                    mutation("store", store, 0, Map.of("name", "CT-63")), create)), 200);
+            var retry = new java.util.HashMap<>(create);
+            retry.put("data", Map.of("notes", "Primeira edição offline", "amount", "18.00"));
+            for (int attempt = 0; attempt < 2; attempt++) {
+                JsonNode result = pushOne(access, retry);
+                assertThat(result.path("status").asString()).isEqualTo("accepted");
+                assertThat(result.path("version").asInt()).isEqualTo(2);
+            }
+            JsonNode purchase = send("GET", "/sync/pull", access, null, 200).path("purchases").get(0);
+            assertThat(purchase.path("notes").asString()).isEqualTo("Primeira edição offline");
+
+            var otherDevice = mutation("purchase", id, 2, Map.of("notes", "Edição em outro aparelho"));
+            assertThat(pushOne(access, otherDevice).path("version").asInt()).isEqualTo(3);
+            JsonNode conflict = pushOne(access, retry);
+            assertThat(conflict.path("error").path("code").asString()).isEqualTo("SYNC_CONFLICT");
+            assertThat(conflict.path("current").path("notes").asString()).isEqualTo("Edição em outro aparelho");
+        } finally {
+            send("DELETE", "/me", access, null, 204);
+        }
+    }
+
+    private JsonNode pushOne(String access, Map<String, Object> item) throws Exception {
+        return send("POST", "/sync/push", access, Map.of("items", List.of(item)), 200).path("results").get(0);
+    }
+
     private JsonNode register(String name) throws Exception {
         return send("POST", "/auth/register", null, Map.of(
                 "name", name, "email", UUID.randomUUID() + "@e2e.importaai.test", "password", "ImportaAiE2e582"), 201);
