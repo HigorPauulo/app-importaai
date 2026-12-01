@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Icon, Text, colors, radius, shadows } from '@/shared/ui';
+import { Icon, IconButton, Text, colors, radius, shadows } from '@/shared/ui';
 
 import type { OfferGroup } from '../domain/offerList';
 import { OfferRow } from './OfferRow';
@@ -10,11 +10,12 @@ type OfferGroupCardProps = {
   onCompare?: () => void;
   onOfferPress?: (offerId: string) => void;
   onAddOffer?: () => void;
+  onDelete?: () => void;
 };
 
 // "grupo-produto" da T10: o produto, as ofertas dele e "Comparar". Com uma oferta só,
 // convida a adicionar outra loja (telas.md).
-export function OfferGroupCard({ group, onCompare, onOfferPress, onAddOffer }: OfferGroupCardProps) {
+export function OfferGroupCard({ group, onCompare, onOfferPress, onAddOffer, onDelete }: OfferGroupCardProps) {
   const count = group.offers.length;
 
   return (
@@ -36,6 +37,7 @@ export function OfferGroupCard({ group, onCompare, onOfferPress, onAddOffer }: O
             </Text>
           </Pressable>
         )}
+        {onDelete && <IconButton icon="trash" accessibilityLabel={`Excluir conjunto de ofertas de ${group.name}`} onPress={onDelete} />}
       </View>
       {group.offers.map((offer) => (
         <View key={offer.id} style={styles.divider}>

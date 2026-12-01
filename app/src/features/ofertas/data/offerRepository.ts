@@ -115,3 +115,24 @@ export async function deleteOffer(db: SQLiteDatabase, id: string, groupId: strin
     );
   });
 }
+
+export async function deleteOfferGroups(db: SQLiteDatabase, groupIds: readonly string[]): Promise<void> {
+  const now = new Date().toISOString();
+  await db.withExclusiveTransactionAsync(async (txn) => {
+    for (const groupId of groupIds) {
+      const offers = await txn.getAllAsync<{ id: string }>(
+        'select id from offers where product_group_id = ? and deleted_at is null', groupId,
+      );
+      for (const { id } of offers) {
+        await txn.runAsync(
+          "update offers set deleted_at = ?, sync_state = 'PENDING', mutation_id = ?, updated_at = ? where id = ?",
+          now, uuidV7(), now, id,
+        );
+      }
+      await txn.runAsync(
+        "update product_groups set deleted_at = ?, sync_state = 'PENDING', mutation_id = ?, updated_at = ? where id = ? and deleted_at is null",
+        now, uuidV7(), now, groupId,
+      );
+    }
+  });
+}
