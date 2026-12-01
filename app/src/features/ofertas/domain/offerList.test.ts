@@ -42,6 +42,13 @@ describe('groupOffers (T10)', () => {
     ]);
   });
 
+  it('CT-12 reúne cadastros separados do mesmo modelo e mantém variantes distintas', () => {
+    const groups = groupOffers([offer({}), offer({ groupId: 'outro', groupName: ' FONE Bluetooth  QCY T13 ' }),
+      offer({ groupId: 'pro', groupName: 'Fone Bluetooth QCY T13 Pro' })], [], [], now);
+    expect(groups.map(group => group.offers.length)).toEqual([2, 1]);
+    expect(groups[0].offers.every(item => !item.isCheapest)).toBe(true);
+  });
+
   it('com uma oferta só, não há selo nem diferença', () => {
     const [group] = groupOffers([offer({ groupId: 'mochila', groupName: 'Mochila antifurto' })], rates, taxes, now);
     expect(group.offers[0]).toMatchObject({ isCheapest: false, difference: null });

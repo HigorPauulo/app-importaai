@@ -55,8 +55,10 @@ export function groupOffers(
       isCheapest: false,
       difference: null,
     };
-    const group = groups.get(offer.groupId) ?? { id: offer.groupId, name: offer.groupName, offers: [] };
-    groups.set(offer.groupId, { ...group, offers: [...group.offers, view] });
+    const product = offer.groupName.normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
+    const group = groups.get(product) ?? { id: offer.groupId, name: offer.groupName, offers: [] };
+    group.offers.push(view);
+    groups.set(product, group);
   }
 
   return [...groups.values()]
