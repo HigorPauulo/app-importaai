@@ -1,8 +1,10 @@
-import { StyleSheet, View } from 'react-native';
+import { useSQLiteContext } from 'expo-sqlite';
+import { Alert, StyleSheet, View } from 'react-native';
 
 import { Button, FloatingButton, Header, Icon, Screen, Text } from '@/shared/ui';
 
-import { describeEstimateNote, groupOffers } from '../domain/offerList';
+import { deleteOfferGroups } from '../data/offerRepository';
+import { describeEstimateNote, groupOffers, type OfferGroup } from '../domain/offerList';
 import { OfferGroupCard } from './OfferGroupCard';
 import { useOffers } from './useOffers';
 
@@ -17,9 +19,26 @@ type OffersScreenProps = {
 // T10 · Ofertas (RF-04, RF-20).
 export function OffersScreen({ onAlertsPress, hasUnreadAlerts, onNewOffer, onOfferPress, onCompare }: OffersScreenProps) {
   const { state, reload } = useOffers();
+  const db = useSQLiteContext();
   const now = new Date();
   const groups = state.status === 'ready' ? groupOffers(state.offers, state.rates, state.taxVersions, now) : [];
   const note = describeEstimateNote(groups, now);
+
+  function confirmDelete(group: OfferGroup) {
+    const groupIds = [...new Set(group.offers.map((offer) => offer.groupId))];
+    Alert.alert('Excluir conjunto de ofertas?', `Todas as ofertas de ${group.name} serão excluídas. Compras vinculadas serão preservadas.`, [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Excluir conjunto',
+        style: 'destructive',
+        onPress: () => {
+          void deleteOfferGroups(db, groupIds).then(reload, () => {
+            Alert.alert('Não foi possível excluir o conjunto', 'Tente novamente.');
+          });
+        },
+      },
+    ]);
+  }
 
   return (
     <Screen
@@ -40,6 +59,7 @@ export function OffersScreen({ onAlertsPress, hasUnreadAlerts, onNewOffer, onOff
           onCompare={onCompare && (() => onCompare(group.id))}
           onOfferPress={onOfferPress}
           onAddOffer={onNewOffer && (() => onNewOffer(group.id))}
+          onDelete={() => confirmDelete(group)}
         />
       ))}
       {note && (
