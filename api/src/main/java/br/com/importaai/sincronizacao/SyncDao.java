@@ -134,7 +134,7 @@ class SyncDao {
         }
         jdbc.query("""
                 select e.* from tracking_events e join purchases p on p.id = e.purchase_id
-                where p.user_id = ? and p.deleted_at is null order by e.occurred_at, e.id
+                where p.user_id = ? and p.deleted_at is null and p.id = any(?) order by e.occurred_at, e.id
                 """, rs -> {
             var events = timelines.get(rs.getObject("purchase_id", UUID.class));
             if (events != null) {
@@ -146,7 +146,7 @@ class SyncDao {
                 event.put("stage", rs.getString("stage"));
                 events.add(event);
             }
-        }, userId);
+        }, userId, timelines.keySet().toArray(UUID[]::new));
         return timelines.entrySet().stream().map(entry -> Map.<String, Object>of(
                 "purchaseId", entry.getKey().toString(), "events", entry.getValue())).toList();
     }
