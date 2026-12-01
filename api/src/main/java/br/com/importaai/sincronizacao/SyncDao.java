@@ -156,6 +156,10 @@ class SyncDao {
                 select id, purchase_id, reason, message, created_at, read_at from (
                   select n.*, count(read_at) over (order by created_at desc, id desc) as read_rank
                   from notifications n where user_id = ?
+                    and (reason <> 'STALLED' or occurrence_key = (
+                      select e.id::text from tracking_events e where e.purchase_id = n.purchase_id
+                      order by e.occurred_at desc, e.id desc limit 1
+                    ))
                 ) retained where read_at is null or read_rank <= 50 order by created_at desc, id desc
                 """, (rs, row) -> {
             Map<String, Object> data = new LinkedHashMap<>();

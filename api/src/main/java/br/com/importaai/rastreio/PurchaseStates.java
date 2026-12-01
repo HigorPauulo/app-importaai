@@ -20,7 +20,7 @@ public class PurchaseStates {
                            String computedAt, String statusSince, String claimWindowEndsOn) {}
     record Purchase(UUID id, long owner, LocalDate deadline, LocalDate receivedAt, OffsetDateTime archivedAt,
                     BigDecimal tax, LocalDate taxDue, OffsetDateTime taxPaid, Long eventId, String stage,
-                    OffsetDateTime eventAt) {}
+                    OffsetDateTime eventAt, Long activityId, OffsetDateTime activityAt) {}
     record Occurrence(String reason, String key, String message) {}
 
     private final TrackingDao dao;
@@ -46,6 +46,7 @@ public class PurchaseStates {
         List<String> flags = new ArrayList<>();
         LocalDate claimEnd = purchase.deadline().plusDays(30);
         String eventAt = purchase.eventAt() == null ? null : purchase.eventAt().toString();
+        String activityAt = purchase.activityAt() == null ? null : purchase.activityAt().toString();
         String statusSince = purchase.receivedAt() == null ? eventAt : purchase.receivedAt().toString();
         if (!status.equals("DELIVERED") && !status.equals("RETURNED")) {
             if (purchase.tax() == null && "AWAITING_PAYMENT".equals(stage)) {
@@ -56,8 +57,9 @@ public class PurchaseStates {
             if (today.isAfter(purchase.deadline())) {
                 flags.add("DELAYED");
             }
-            if (purchase.eventAt() != null && ChronoUnit.DAYS.between(
-                    purchase.eventAt().atZoneSameInstant(ZONE).toLocalDate(), today) >= 15) {
+            if (("INTERNATIONAL_TRANSIT".equals(status) || "IN_BRAZIL".equals(status))
+                    && purchase.activityAt() != null && ChronoUnit.DAYS.between(
+                    purchase.activityAt().atZoneSameInstant(ZONE).toLocalDate(), today) >= 15) {
                 flags.add("STALLED");
             }
             if (today.isAfter(claimEnd)) {
@@ -66,7 +68,7 @@ public class PurchaseStates {
                 flags.add("CLAIM_WINDOW_CLOSING");
             }
         }
-        return new Snapshot(purchase.id(), status, flags, stage, eventAt, Instant.now().toString(), statusSince, claimEnd.toString());
+        return new Snapshot(purchase.id(), status, flags, stage, activityAt, Instant.now().toString(), statusSince, claimEnd.toString());
     }
 
     static List<Occurrence> occurrences(Purchase purchase, LocalDate today) {
@@ -80,7 +82,7 @@ public class PurchaseStates {
                         "A taxa desta compra passou do vencimento."));
                 case "DELAYED" -> results.add(new Occurrence(flag, purchase.deadline().toString(),
                         "A compra passou do prazo prometido."));
-                case "STALLED" -> results.add(new Occurrence(flag, purchase.eventId().toString(),
+                case "STALLED" -> results.add(new Occurrence(flag, purchase.activityId().toString(),
                         "A compra está há pelo menos 15 dias sem atualização."));
                 case "CLAIM_WINDOW_CLOSING" -> results.add(new Occurrence("CLAIM_WINDOW", state.claimWindowEndsOn(),
                         "A janela de reclamação desta compra está perto de fechar."));
