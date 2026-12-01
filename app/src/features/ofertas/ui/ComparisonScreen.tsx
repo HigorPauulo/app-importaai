@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, Card, EmptyState, Icon, ProgressRow, StackBar, StickyFooter, Text, colors, radius, shadows } from '@/shared/ui';
@@ -40,6 +40,7 @@ export function ComparisonScreen({ groupId, onBack, onBuy, onOpenPurchase }: Com
         ).find((product) => product.offers.some((offer) => offer.groupId === groupId))
       : undefined;
   const comparison = group ? compareOffers(group) : null;
+  const unavailableOffers = group?.offers.filter(({ estimate }) => estimate.kind === 'unavailable') ?? [];
 
   const header = (
     <View style={styles.header}>
@@ -69,6 +70,7 @@ export function ComparisonScreen({ groupId, onBack, onBuy, onOpenPurchase }: Com
     return (
       <SafeAreaView style={styles.safeArea}>
         {header}
+        {state.status === 'loading' && <ActivityIndicator accessibilityLabel="Carregando ofertas" />}
         {state.status === 'error' && (
           <EmptyState
             icon="alert"
@@ -80,12 +82,15 @@ export function ComparisonScreen({ groupId, onBack, onBuy, onOpenPurchase }: Com
         {group && group.offers.length >= 2 && (
           <ScrollView contentContainerStyle={styles.content}>
             <Text variant="section20">{group.name}</Text>
-            <Text variant="body14">Preço e frete por loja. Para comparar o custo final, sincronize as cotações e os parâmetros fiscais no Perfil.</Text>
+            <Text variant="body14">Para comparar o custo final, toque em Sincronizar agora no Perfil.</Text>
             {group.offers.map((offer) => (
               <Card key={offer.id}>
                 <Text variant="body14Medium">{offer.storeName}</Text>
                 <Text variant="body14">{offer.origin}</Text>
-                <Text variant="body14">Custo final: {offer.total}</Text>
+                <Text variant="body14">
+                  {offer.estimate.kind === 'estimated' ? `Custo final ${offer.total}` :
+                    offer.estimate.reason === 'NO_RATE' ? 'Falta cotação para a simulação.' : 'Faltam parâmetros fiscais vigentes.'}
+                </Text>
               </Card>
             ))}
           </ScrollView>
@@ -93,8 +98,10 @@ export function ComparisonScreen({ groupId, onBack, onBuy, onOpenPurchase }: Com
         {state.status === 'ready' && (!group || group.offers.length < 2) && (
           <EmptyState
             icon="scale"
-            title="Não há o que comparar"
-            description="A comparação precisa de pelo menos duas ofertas do mesmo produto com custo estimado."
+            title={group ? 'Só uma oferta para este produto' : 'Produto indisponível'}
+            description={group ? 'Volte para Ofertas e toque em Adicionar outra loja para comparar.' :
+              'Volte para Ofertas e abra a comparação do produto novamente.'}
+            action={<Button label="Voltar para ofertas" variant="secondary" onPress={onBack} style={styles.stretch} />}
           />
         )}
       </SafeAreaView>
@@ -109,6 +116,11 @@ export function ComparisonScreen({ groupId, onBack, onBuy, onOpenPurchase }: Com
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       {header}
       <ScrollView style={styles.body} contentContainerStyle={styles.content}>
+        {unavailableOffers.length > 0 && (
+          <Text variant="body14" color="textMuted">
+            Sem estimativa para {unavailableOffers.map(({ storeName }) => storeName).join(', ')}. O menor custo considera as ofertas com estimativa.
+          </Text>
+        )}
         <View style={styles.table}>
           {/* Duas lojas cabem na largura; com mais, as colunas rolam para o lado e o rótulo ganha largura fixa. */}
           <TableFrame isScrollable={isWide}>
