@@ -33,11 +33,11 @@ export function ComparisonScreen({ groupId, onBack, onBuy, onOpenPurchase }: Com
   const group =
     state.status === 'ready'
       ? groupOffers(
-          state.offers.filter((offer) => offer.groupId === groupId),
+          state.offers,
           state.rates,
           state.taxVersions,
           new Date(),
-        )[0]
+        ).find((product) => product.offers.some((offer) => offer.groupId === groupId))
       : undefined;
   const comparison = group ? compareOffers(group) : null;
 
@@ -77,7 +77,20 @@ export function ComparisonScreen({ groupId, onBack, onBuy, onOpenPurchase }: Com
             action={<Button label="Tentar de novo" variant="secondary" onPress={reload} style={styles.stretch} />}
           />
         )}
-        {state.status === 'ready' && (
+        {group && group.offers.length >= 2 && (
+          <ScrollView contentContainerStyle={styles.content}>
+            <Text variant="section20">{group.name}</Text>
+            <Text variant="body14">Preço e frete por loja. Para comparar o custo final, sincronize as cotações e os parâmetros fiscais no Perfil.</Text>
+            {group.offers.map((offer) => (
+              <Card key={offer.id}>
+                <Text variant="body14Medium">{offer.storeName}</Text>
+                <Text variant="body14">{offer.origin}</Text>
+                <Text variant="body14">Custo final: {offer.total}</Text>
+              </Card>
+            ))}
+          </ScrollView>
+        )}
+        {state.status === 'ready' && (!group || group.offers.length < 2) && (
           <EmptyState
             icon="scale"
             title="Não há o que comparar"
