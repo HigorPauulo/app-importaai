@@ -120,8 +120,8 @@ async function pendingMutations(db: SQLiteDatabase): Promise<Mutation[]> {
     }));
   }));
   return [
-    ...groups.flatMap((group) => group.filter(({ op }) => op === 'upsert')),
     ...groups.toReversed().flatMap((group) => group.filter(({ op }) => op === 'delete')),
+    ...groups.flatMap((group) => group.filter(({ op }) => op === 'upsert')),
   ];
 }
 
@@ -130,8 +130,9 @@ export async function synchronize(db: SQLiteDatabase, request: RequestApi, owner
   const items = await pendingMutations(db);
   const reads = await db.getAllAsync<PendingRead>('select id, read_at from notifications where read_pending = 1');
   const limit = Math.max(items.length, reads.length);
-  for (let offset = 0; offset < limit; offset += 200) {
-    const mutations = items.slice(offset, offset + 200);
+  const deferred: Mutation[] = [];
+  for (let offset = 0; offset < limit || deferred.length > 0; offset += 200) {
+    const mutations = offset < limit ? items.slice(offset, offset + 200) : deferred.splice(0, 200);
     const readBatch = reads.slice(offset, offset + 200);
     const { results } = await request<{ results: PushResult[] }>('/sync/push', {
       method: 'POST', body: JSON.stringify({ items: mutations, readNotifications: readBatch.map(({ id }) => id) }),
@@ -159,6 +160,12 @@ export async function synchronize(db: SQLiteDatabase, request: RequestApi, owner
             result.version, unchanged ? 'SYNCED' : 'PENDING', unchanged ? null : uuidV7(), item.id,
           );
         } else if (unchanged) {
+          // Um lote posterior pode mover o filho que ainda impedia a exclusão deste pai.
+          if (offset + 200 < items.length && item.op === 'delete' &&
+              (result.error?.code === 'STORE_IN_USE' || result.error?.code === 'GROUP_IN_USE')) {
+            deferred.push(item);
+            continue;
+          }
           await txn.runAsync(
             `update ${resource.table} set sync_state = 'REJECTED', sync_error_code = ?, conflict_snapshot = ?
               where id = ? and mutation_id = ?`,
