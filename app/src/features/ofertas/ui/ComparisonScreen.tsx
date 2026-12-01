@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, Card, EmptyState, Icon, ProgressRow, StackBar, StickyFooter, Text, colors, radius, shadows } from '@/shared/ui';
 
-import { compareOffers } from '../domain/offerComparison';
+import { compareListedPrices, compareOffers } from '../domain/offerComparison';
 import { groupOffers } from '../domain/offerList';
 import { useOffers } from './useOffers';
 
@@ -82,11 +82,13 @@ export function ComparisonScreen({ groupId, onBack, onBuy, onOpenPurchase }: Com
         {group && group.offers.length >= 2 && (
           <ScrollView contentContainerStyle={styles.content}>
             <Text variant="section20">{group.name}</Text>
-            <Text variant="body14">Para comparar o custo final, toque em Sincronizar agora no Perfil.</Text>
-            {group.offers.map((offer) => (
+            <Text variant="body14">Preço e frete antes dos impostos. Para calcular o custo final, sincronize no Perfil.</Text>
+            {compareListedPrices(group.offers).map(({ offer, total, difference }) => (
               <Card key={offer.id}>
                 <Text variant="body14Medium">{offer.storeName}</Text>
                 <Text variant="body14">{offer.origin}</Text>
+                <Text variant="body14Medium">Preço com frete {total}</Text>
+                {difference !== null && <Text variant="body14">Diferença para o menor preço {difference}</Text>}
                 <Text variant="body14">
                   {offer.estimate.kind === 'estimated' ? `Custo final ${offer.total}` :
                     offer.estimate.reason === 'NO_RATE' ? 'Falta cotação para a simulação.' : 'Faltam parâmetros fiscais vigentes.'}
