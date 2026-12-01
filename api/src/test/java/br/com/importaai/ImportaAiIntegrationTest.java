@@ -52,6 +52,8 @@ class ImportaAiIntegrationTest {
                 Map.of("email", "admin@e2e.importaai.test", "password", "ImportaAiE2e582"), 200).path("accessToken").asString();
         assertThat(send("GET", "/sync/pull", adminAccess, null, 403).path("code").asString()).isEqualTo("FORBIDDEN");
         send("GET", "/admin/users", access, null, 403);
+        // Erro que o Spring trata pela rota /error precisa manter o status original, e não virar 403.
+        send("POST", "/admin/users/nao-numerico/block", adminAccess, null, 400);
 
         String store = uuidV7();
         String purchase = uuidV7();
