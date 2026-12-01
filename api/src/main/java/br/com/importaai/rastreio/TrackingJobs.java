@@ -1,5 +1,6 @@
 package br.com.importaai.rastreio;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -37,7 +38,7 @@ class TrackingJobs {
                fixedDelayString = "${importaai.tracking.interval:1200000}")
     void tracking() {
         if (source == null) return;
-        Long run = runs.start("TRACKING", "SIMULATED", 40);
+        Long run = runs.start("TRACKING", source.provider(), 40);
         if (run == null) return;
         int checked = 0;
         int added = 0;
@@ -58,11 +59,14 @@ class TrackingJobs {
                         return inserted;
                     });
                     added += count == null ? 0 : count;
-                } catch (RuntimeException error) {
+                } catch (IOException | RuntimeException error) {
                     failures++;
-                    LOG.warn("Falha ao importar os eventos simulados.");
+                    LOG.warn("Falha ao importar eventos de rastreio.");
                 }
             }
+        } catch (InterruptedException error) {
+            Thread.currentThread().interrupt();
+            failures++;
         } catch (RuntimeException error) {
             failures++;
             LOG.warn("Falha ao consultar as compras para rastreio.");

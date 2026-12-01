@@ -85,7 +85,13 @@ adb install -r app/android/app/build/outputs/apk/debug/app-debug.apk
 4. Para demonstrar o rastreio simulado, inicie a API com `IMPORTAAI_TRACKING_SIMULATED=true` e use `IMPORTAAI01` para taxa a registrar, `IMPORTAAI02` para trânsito ou `IMPORTAAI03` para entrega. A rotina roda a cada 20 minutos. Para uma sessão de demonstração, use `IMPORTAAI_TRACKING_INTERVAL=5000` antes de iniciar a API. Depois que a compra chegar ao servidor, aguarde a consulta e toque em **Perfil → Sincronizar agora**.
 5. Ative os lembretes em **Perfil**. Registre valor e vencimento da taxa na compra. O app agenda os avisos de 5 dias, 2 dias e do vencimento no aparelho.
 
-O rastreio deste ambiente usa eventos simulados. Os alertas do servidor aparecem na aba **Alertas** após a sincronização. O envio remoto pelo serviço de push da Expo ainda está pendente.
+Os alertas do servidor aparecem na aba **Alertas** após a sincronização. O envio remoto pelo serviço de push da Expo ainda está pendente.
+
+### Rastreio real com 17TRACK
+
+No `.env` da raiz, defina `IMPORTAAI_TRACKING_PROVIDER=17track` e `IMPORTAAI_TRACKING_17TRACK_API_KEY` com a chave do painel da 17TRACK. Execute `docker compose up -d --build api`.
+
+Cadastre as compras com os códigos reais e sincronize. A primeira consulta registra o código na 17TRACK, se necessário, e as seguintes importam o histórico disponibilizado. Para a demonstração, use `IMPORTAAI_TRACKING_INTERVAL=60000` para consultar a cada minuto. Depois que a transportadora devolver os eventos, use **Perfil → Sincronizar agora** para atualizar a linha do tempo. Para retornar ao simulador, deixe o provedor vazio e defina `IMPORTAAI_TRACKING_SIMULATED=true`.
 
 ### Testes
 

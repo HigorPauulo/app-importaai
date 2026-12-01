@@ -1,5 +1,6 @@
 package br.com.importaai.rastreio;
 
+import java.io.IOException;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -9,5 +10,9 @@ interface TrackingSource {
 
     boolean recognizes(String code);
 
-    List<Event> events(String code, LocalDate purchaseDate);
+    default String provider() {
+        return "SIMULATED";
+    }
+
+    List<Event> events(String code, LocalDate purchaseDate) throws IOException, InterruptedException;
 }
