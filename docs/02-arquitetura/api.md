@@ -28,8 +28,8 @@ Rotas, formatos e erros da API REST consumida pelo app.
 | POST | `/auth/login` | público | RF-02 |
 | POST | `/auth/refresh` | público, com token de renovação | RF-02; troca o token usado por um novo (rotação, [ADR-009](decisoes/adr-009-sessao-e-revogacao.md)) |
 | POST | `/auth/logout` | público, com token de renovação | RF-03; corpo `{ "refreshToken", "pushToken" }`. Revoga a família do token e remove o aparelho do `pushToken`, se for do mesmo usuário. Idempotente: token já revogado responde 204. Usa o token de renovação, e não o de acesso, porque uma saída feita sem rede é enviada depois, quando o acesso já expirou |
-| GET · PATCH · DELETE | `/me` | autenticado | RF-03; excluir a conta revoga todas as sessões e apaga o acervo |
-| POST | `/devices` | autenticado | Registro do token de push, após cada login; o token passa ao usuário da sessão |
+| GET · PATCH · DELETE | `/me` | autenticado | RF-03; excluir a conta revoga todas as sessões e apaga o acervo. A conta administrativa não se exclui por aqui: responde `403` |
+| POST | `/devices` | comprador | Registro do token de push, após cada login; o token passa ao usuário da sessão |
 
 Cadastro responde `201`. Login e renovação respondem `200`. Os três devolvem o mesmo objeto, com `user` (campos `id`, `name`, `email` e `role`), `accessToken`, `refreshToken` e `expiresIn` em segundos. O perfil pode ser `BUYER` ou `ADMIN`. A renovação aceita o corpo `{ "refreshToken": "..." }`. `GET /me` e `PATCH /me` devolvem o objeto de perfil.
 
