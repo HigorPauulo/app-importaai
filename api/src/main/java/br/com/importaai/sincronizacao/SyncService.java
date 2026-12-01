@@ -62,19 +62,33 @@ class SyncService {
         List<Item> sorted = new ArrayList<>(items);
         sorted.sort(Comparator.comparingInt(SyncService::priority));
         List<Result> results = new ArrayList<>();
+        List<Integer> deferred = new ArrayList<>();
         for (Item item : sorted) {
-            try {
-                results.add(transaction.execute(status -> apply(user, item)));
-            } catch (ApiError error) {
-                results.add(reject(item, error, null));
-            } catch (DataIntegrityViolationException error) {
-                results.add(reject(item, constraintError(error), null));
+            Result result = process(user, item);
+            if ("delete".equals(item.op()) && result.error() != null
+                    && ("STORE_IN_USE".equals(result.error().get("code")) || "GROUP_IN_USE".equals(result.error().get("code")))) {
+                deferred.add(results.size());
             }
+            results.add(result);
+        }
+        // Uma edição no mesmo lote pode ter movido o último filho para outro pai.
+        for (int index : deferred) {
+            results.set(index, process(user, sorted.get(index)));
         }
         if (!reads.isEmpty()) {
             dao.markRead(user, reads);
         }
         return Map.of("results", results);
+    }
+
+    private Result process(long user, Item item) {
+        try {
+            return transaction.execute(status -> apply(user, item));
+        } catch (ApiError error) {
+            return reject(item, error, null);
+        } catch (DataIntegrityViolationException error) {
+            return reject(item, constraintError(error), null);
+        }
     }
 
     private Result apply(long user, Item item) {
@@ -272,7 +286,7 @@ class SyncService {
             case "offer" -> 3;
             default -> 8;
         };
-        return "delete".equals(item.op()) ? 7 - Math.min(3, order) : order;
+        return "delete".equals(item.op()) ? 3 - Math.min(3, order) : 4 + order;
     }
 
     private static String encodeCursor(String xid) {
