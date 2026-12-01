@@ -1,6 +1,6 @@
 # Atualizações semanais em PR, no padrão de commit do projeto.
-# O bloco de maven (/api) entra junto com a H-02: o Dependabot falha se a pasta
-# ainda não existe.
+# Cada ecossistema abre no máximo um PR por semana, com tudo agrupado, para não
+# encher a lista de PRs da equipe.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -11,17 +11,36 @@ updates:
     commit-message:
       prefix: "chore(ci)"
     labels: ["dependencias"]
+    groups:
+      actions:
+        patterns: ["*"]
 
-  # O Expo fixa versões compatíveis por SDK; atualizar a SDK é tarefa à parte
-  # (npx expo install --fix), por isso só correções e versões menores aqui.
+  # O Expo fixa a versão de cada biblioteca nativa por SDK, e versões fora dele
+  # quebram a instalação ou o app no aparelho. Atualizar é tarefa à parte, com
+  # `npx expo install --fix` e teste no aparelho. Aqui ficam só os alertas de
+  # segurança, que o limite zero não bloqueia.
   - package-ecosystem: npm
     directory: /app
     target-branch: develop
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     commit-message:
       prefix: "chore(app)"
     labels: ["dependencias", "app"]
+
+  - package-ecosystem: maven
+    directory: /api
+    target-branch: develop
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(api)"
+    labels: ["dependencias", "api"]
+    groups:
+      api:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
