@@ -46,6 +46,16 @@ class SyncDao {
                 + " where user_id = ? and id = ? and deleted_at is null)", Boolean.class, userId, id));
     }
 
+    boolean matches(SyncEntity entity, long userId, UUID id, Map<SyncEntity.Field, Object> fields) {
+        // Compara nos tipos do PostgreSQL para respeitar decimais, fusos e valores nulos no reenvio.
+        String predicates = fields.keySet().stream()
+                .map(field -> field.column() + " is not distinct from ?").collect(Collectors.joining(" and "));
+        List<Object> args = new ArrayList<>(List.of(userId, id));
+        args.addAll(fields.values());
+        return Boolean.TRUE.equals(jdbc.queryForObject("select exists(select 1 from " + entity.table
+                + " where user_id = ? and id = ? and " + predicates + ")", Boolean.class, args.toArray()));
+    }
+
     Integer insert(SyncEntity entity, long userId, UUID id, UUID mutation, Map<SyncEntity.Field, Object> fields) {
         String columns = fields.keySet().stream().map(SyncEntity.Field::column).collect(Collectors.joining(", "));
         String parameters = String.join(", ", Collections.nCopies(fields.size(), "?"));

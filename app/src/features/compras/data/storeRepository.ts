@@ -1,6 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { uuidV7 } from '@/shared/db/uuid';
+import { pendingEdit } from '@/shared/sync/pendingEdit';
 
 import type { StoreWithUsage } from '../domain/stores';
 
@@ -57,7 +58,7 @@ export async function createStore(db: SQLiteDatabase, input: StoreInput): Promis
 export async function updateStore(db: SQLiteDatabase, id: string, input: StoreInput): Promise<void> {
   await saveStore(() =>
     db.runAsync(
-      `update stores set name = ?, country_code = ?, sync_state = 'PENDING', mutation_id = ?, updated_at = ? where id = ?`,
+      `update stores set name = ?, country_code = ?, ${pendingEdit}, updated_at = ? where id = ?`,
       input.name.trim(),
       input.countryCode,
       uuidV7(),
@@ -71,7 +72,7 @@ export async function updateStore(db: SQLiteDatabase, id: string, input: StoreIn
 export async function deleteStore(db: SQLiteDatabase, id: string): Promise<void> {
   const now = new Date().toISOString();
   await db.runAsync(
-    `update stores set deleted_at = ?, sync_state = 'PENDING', mutation_id = ?, updated_at = ? where id = ?`,
+    `update stores set deleted_at = ?, ${pendingEdit}, updated_at = ? where id = ?`,
     now,
     uuidV7(),
     now,
