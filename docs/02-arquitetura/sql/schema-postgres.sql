@@ -296,7 +296,7 @@ create table notification_occurrences (
     purchase_id    uuid        not null references purchases (id) on delete cascade,
     reason         varchar(16) not null check (reason in (
                        'TAX_DETECTED', 'TAX_DUE', 'TAX_OVERDUE',
-                       'DELAYED', 'STALLED', 'CLAIM_WINDOW')),
+                       'DELAYED', 'STALLED', 'CLAIM_WINDOW', 'IMPORT_REFUSED')),
     occurrence_key varchar(40) not null check (length(occurrence_key) > 0),
     created_at     timestamptz not null default now(),
 

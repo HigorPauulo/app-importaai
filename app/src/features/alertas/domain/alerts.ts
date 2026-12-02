@@ -3,7 +3,7 @@ import { daysBetween, formatDayMonth, formatTime, toIsoDate } from '@/shared/dat
 import { plural } from '@/shared/text';
 
 // Motivos de alerta da API (modelo-de-dominio.md, NotificationReason).
-export type AlertReason = 'TAX_DETECTED' | 'TAX_DUE' | 'TAX_OVERDUE' | 'DELAYED' | 'STALLED' | 'CLAIM_WINDOW';
+export type AlertReason = 'TAX_DETECTED' | 'TAX_DUE' | 'TAX_OVERDUE' | 'DELAYED' | 'STALLED' | 'CLAIM_WINDOW' | 'IMPORT_REFUSED';
 
 // O alerta e o que o app sabe hoje da compra dele. A compra pode ter sido excluída (campos nulos).
 export type AlertItem = {
@@ -36,6 +36,7 @@ const ACTIONS: Record<AlertReason, AlertAction> = {
   DELAYED: 'HOW_TO_CLAIM',
   STALLED: 'SEE_TRACKING',
   CLAIM_WINDOW: 'HOW_TO_CLAIM',
+  IMPORT_REFUSED: 'SEE_TRACKING',
 };
 
 // Título do alerta: o que aconteceu, com o produto e o número que importa. O texto que a API manda
@@ -63,6 +64,8 @@ export function describeAlertTitle(alert: AlertItem, today: string): string {
         : `${product} está parado`;
     case 'CLAIM_WINDOW':
       return `Janela de reclamação de ${product} fecha em breve`;
+    case 'IMPORT_REFUSED':
+      return `Importação recusada · ${product}`;
   }
 }
 
