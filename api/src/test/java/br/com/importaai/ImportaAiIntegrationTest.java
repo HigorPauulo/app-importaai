@@ -44,6 +44,27 @@ class ImportaAiIntegrationTest {
     }
 
     @Test
+    void bloqueiaLoginPor15MinutosAposCincoFalhasCT05() throws Exception {
+        JsonNode buyer = register("Comprador CT-05");
+        String email = buyer.path("user").path("email").asString();
+
+        for (int attempt = 1; attempt <= 5; attempt++) {
+            int expectedStatus = attempt == 5 ? 423 : 401;
+            JsonNode error = send("POST", "/auth/login", null,
+                    Map.of("email", email, "password", "SenhaErrada582"), expectedStatus);
+            assertThat(error.path("code").asString()).isEqualTo(attempt == 5 ? "ACCOUNT_LOCKED" : "INVALID_CREDENTIALS");
+            if (attempt == 5) {
+                assertThat(error.path("retryAfterSeconds").asLong()).isEqualTo(900);
+            }
+        }
+
+        JsonNode locked = send("POST", "/auth/login", null,
+                Map.of("email", email, "password", "ImportaAiE2e582"), 423);
+        assertThat(locked.path("code").asString()).isEqualTo("ACCOUNT_LOCKED");
+        assertThat(locked.path("retryAfterSeconds").asLong()).isBetween(1L, 900L);
+    }
+
+    @Test
     void synchronizesOfflineChangesWithoutDuplicatesAndIsolatesAccounts() throws Exception {
         JsonNode buyer = register("Comprador A");
         String access = buyer.path("accessToken").asString();
