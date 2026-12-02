@@ -60,6 +60,14 @@ describe('estimateCost (RN10)', () => {
     expect(estimateCost(18000, 0, 'CNY', 2, old, [parameters], now)).toMatchObject({ totalMinor: 19143, isStaleRate: true });
   });
 
+  it('cotação recebida há exatamente 24 horas ainda não fica desatualizada', () => {
+    const justAtLimit = rates.map((rate) => ({ ...rate, fetchedAt: '2026-10-11T12:00:00' }));
+    expect(estimateCost(18000, 0, 'CNY', 2, justAtLimit, [parameters], now)).toMatchObject({
+      totalMinor: 19143,
+      isStaleRate: false,
+    });
+  });
+
   it('sem cotação ou sem parâmetros fiscais, não estima', () => {
     expect(estimateCost(18000, 0, 'EUR', 2, rates, [parameters], now)).toEqual({ kind: 'unavailable', reason: 'NO_RATE' });
     expect(estimateCost(18000, 0, 'CNY', 2, rates, [], now)).toEqual({ kind: 'unavailable', reason: 'NO_TAX_PARAMETERS' });
