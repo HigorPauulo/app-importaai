@@ -34,13 +34,14 @@ export type PurchaseListItem = {
   lastEventAt: string | null;
 };
 
-export type PurchaseFilter = 'ALL' | 'ATTENTION' | 'IN_TRANSIT' | 'DELIVERED' | 'ARCHIVED';
+export type PurchaseFilter = 'ALL' | 'ATTENTION' | 'IN_TRANSIT' | 'DELIVERED' | 'REFUSED' | 'ARCHIVED';
 
 export const PURCHASE_FILTERS: readonly { value: PurchaseFilter; label: string }[] = [
   { value: 'ALL', label: 'Todas' },
   { value: 'ATTENTION', label: 'Com atenção' },
   { value: 'IN_TRANSIT', label: 'Em trânsito' },
   { value: 'DELIVERED', label: 'Entregues' },
+  { value: 'REFUSED', label: 'Recusadas' },
   { value: 'ARCHIVED', label: 'Arquivadas' },
 ];
 
@@ -61,6 +62,7 @@ const matchesFilter: Record<PurchaseFilter, (purchase: PurchaseListItem) => bool
   ATTENTION: (purchase) => !purchase.archivedAt && (purchase.status === 'IMPORT_REFUSED' || purchase.flags.length > 0),
   IN_TRANSIT: (purchase) => !purchase.archivedAt && (purchase.status === 'INTERNATIONAL_TRANSIT' || purchase.status === 'IN_BRAZIL'),
   DELIVERED: (purchase) => !purchase.archivedAt && purchase.status === 'DELIVERED',
+  REFUSED: (purchase) => !purchase.archivedAt && purchase.status === 'IMPORT_REFUSED',
   ARCHIVED: (purchase) => purchase.archivedAt !== null,
 };
 
@@ -85,7 +87,6 @@ export function groupPurchases(purchases: readonly PurchaseListItem[]): Purchase
   const byPromisedDate = (a: PurchaseListItem, b: PurchaseListItem) => a.promisedDate.localeCompare(b.promisedDate);
   const open = purchases.filter((purchase) => isOnTheWay(purchase.status));
   const sections: PurchaseSection[] = [
-    { key: 'IMPORT_REFUSED', title: 'Importação recusada', purchases: purchases.filter((p) => p.status === 'IMPORT_REFUSED') },
     { key: 'ATTENTION', title: 'Precisa de atenção', purchases: open.filter((p) => p.flags.length > 0).sort(byPromisedDate) },
     { key: 'ON_THE_WAY', title: 'A caminho', purchases: open.filter((p) => p.flags.length === 0).sort(byPromisedDate) },
     {
@@ -93,6 +94,7 @@ export function groupPurchases(purchases: readonly PurchaseListItem[]): Purchase
       title: 'Entregues recentemente',
       purchases: purchases.filter((p) => isConcluded(p.status)).sort((a, b) => concludedOn(b).localeCompare(concludedOn(a))),
     },
+    { key: 'IMPORT_REFUSED', title: 'Importação recusada', purchases: purchases.filter((p) => p.status === 'IMPORT_REFUSED') },
   ];
   return sections.filter((section) => section.purchases.length > 0);
 }

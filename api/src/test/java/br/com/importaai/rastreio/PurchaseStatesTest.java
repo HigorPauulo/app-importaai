@@ -10,6 +10,20 @@ import org.junit.jupiter.api.Test;
 
 class PurchaseStatesTest {
     @Test
+    void refusalAlertUsesTheRefusalDateEvenAfterAnotherTrackingEvent() {
+        var refusal = OffsetDateTime.parse("2026-11-24T12:00:00Z");
+        var purchase = new PurchaseStates.Purchase(UUID.randomUUID(), 1, LocalDate.parse("2026-11-20"),
+                null, null, null, null, null, null, null, null, 10L, refusal.plusDays(1), null, refusal);
+
+        assertThat(PurchaseStates.occurrences(purchase, LocalDate.parse("2026-12-01")))
+                .singleElement()
+                .satisfies(occurrence -> {
+                    assertThat(occurrence.reason()).isEqualTo("IMPORT_REFUSED");
+                    assertThat(occurrence.key()).isEqualTo("2026-11-24T12:00:00Z");
+                });
+    }
+
+    @Test
     void unclassifiedUpdateRestartsTheStallCountdownWithoutChangingTheStage() {
         var purchase = new PurchaseStates.Purchase(UUID.randomUUID(), 1, LocalDate.parse("2026-12-03"),
                 null, null, null, null, null, 8L, "INTERNATIONAL_TRANSIT",

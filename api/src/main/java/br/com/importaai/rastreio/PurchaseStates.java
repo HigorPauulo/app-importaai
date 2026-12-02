@@ -81,6 +81,10 @@ public class PurchaseStates {
 
     static List<Occurrence> occurrences(Purchase purchase, LocalDate today) {
         Snapshot state = describe(purchase, today);
+        if (state.status().equals("IMPORT_REFUSED")) {
+            return List.of(new Occurrence("IMPORT_REFUSED", purchase.importRefusedAt().toInstant().toString(),
+                    "A importação desta encomenda não foi autorizada. Consulte o rastreio para ver a atualização da transportadora."));
+        }
         List<Occurrence> results = new ArrayList<>();
         for (String flag : state.flags()) {
             switch (flag) {

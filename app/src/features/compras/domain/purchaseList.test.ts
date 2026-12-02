@@ -55,7 +55,10 @@ describe('groupPurchases', () => {
       { key: 'IMPORT_REFUSED', title: 'Importação recusada', purchases: [refused] },
     ]);
     expect(filterPurchases([refused], 'ATTENTION', '')).toEqual([refused]);
+    expect(filterPurchases([refused, kindleCase], 'REFUSED', '')).toEqual([refused]);
     expect(filterPurchases([refused], 'IN_TRANSIT', '')).toEqual([]);
+    expect(groupPurchases([refused, kindleCase, watch]).map(({ key }) => key))
+      .toEqual(['ON_THE_WAY', 'CONCLUDED', 'IMPORT_REFUSED']);
     expect(countOnTheWay([refused])).toBe(0);
   });
 
