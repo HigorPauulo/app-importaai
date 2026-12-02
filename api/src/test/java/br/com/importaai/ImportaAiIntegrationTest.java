@@ -81,10 +81,14 @@ class ImportaAiIntegrationTest {
         Map<String, Object> storeItem = mutation("store", store, 0,
                 Map.of("name", "Loja CT-44", "countryCode", "CN"));
         Map<String, Object> purchaseItem = mutation("purchase", purchase, 0, Map.of(
-                "storeId", store, "productDescription", "Compra do dono", "trackingCode", "CT4401",
+                "storeId", store, "productDescription", "Compra do dono", "trackingCode", "CT44000001",
                 "purchaseDate", today.toString(), "promisedDate", today.plusDays(10).toString(),
                 "amount", "100.00", "currency", "USD"));
-        send("POST", "/sync/push", ownerAccess, Map.of("items", List.of(purchaseItem, storeItem)), 200);
+        JsonNode ownerResults = send("POST", "/sync/push", ownerAccess,
+                Map.of("items", List.of(purchaseItem, storeItem)), 200).path("results");
+        assertThat(ownerResults.size()).isEqualTo(2);
+        assertThat(ownerResults.get(0).path("status").asString()).isEqualTo("accepted");
+        assertThat(ownerResults.get(1).path("status").asString()).isEqualTo("accepted");
 
         JsonNode denied = send("POST", "/sync/push", otherAccess, Map.of("items",
                 List.of(mutation("purchase", purchase, 1, Map.of("notes", "acesso indevido")))), 200);
