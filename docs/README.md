@@ -54,6 +54,7 @@
 | Documento | Responde |
 |---|---|
 | [N1](06-entregas/n1.md) | O que a N1 exige, como montar o PDF e a apresentação |
+| [Entrega de rastreio, ofertas e sincronização](06-entregas/rastreio-ofertas.md) | O que foi concluído, o que mudou em cada commit e como foi validado |
 | [Declaração de uso de IA](06-entregas/declaracao-ia.md) | Como a IA foi usada no projeto |
 
 ## Referência
