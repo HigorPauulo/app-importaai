@@ -21,6 +21,14 @@ const parameters: TaxParameters = {
 };
 
 describe('estimateCost (RN10)', () => {
+  it('reproduz os exemplos do Remessa Conforme a partir de 12/05/2026', () => {
+    const rule = { ...parameters, validFrom: '2026-05-12', rateUpToThreshold: '0', deductionUsd: '30' };
+    const usd = [{ ...rates[0], rate: '5.00' }];
+    expect(estimateCost(2000, 0, 'USD', 2, usd, [rule], now)).toMatchObject({ importTaxMinor: 0, icmsMinor: 2048 });
+    expect(estimateCost(5000, 0, 'USD', 2, usd, [rule], now)).toMatchObject({ importTaxMinor: 0 });
+    expect(estimateCost(6500, 100, 'USD', 2, usd, [rule], now)).toMatchObject({ importTaxMinor: 4800, icmsMinor: 7742 });
+  });
+
   it('CT-09: 180 CNY sem frete dá 132,41 + 26,48 + 32,54 = R$ 191,43', () => {
     expect(estimateCost(18000, 0, 'CNY', 2, rates, [parameters], now)).toMatchObject({
       kind: 'estimated',
