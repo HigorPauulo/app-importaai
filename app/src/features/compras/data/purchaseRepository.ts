@@ -1,6 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { uuidV7 } from '@/shared/db/uuid';
+import { pendingEdit } from '@/shared/sync/pendingEdit';
 
 import type { PurchaseDetail, TrackingEvent } from '../domain/purchaseDetail';
 import type { PurchaseValues } from '../domain/purchaseForm';
@@ -54,14 +55,12 @@ type PurchaseChange = {
   received_at?: string;
 };
 
-// Toda alteração local entra na fila de envio: a própria linha, PENDING e com mutation_id novo
-// (sincronizacao.md, "Várias edições offline, um envio"). As colunas vêm deste arquivo, nunca da tela;
-// os valores vão sempre como parâmetro.
+// As colunas vêm das operações de compra abaixo e os valores vão como parâmetros.
 async function changePurchase(db: SQLiteDatabase, id: string, change: PurchaseChange): Promise<void> {
   const columns = Object.keys(change) as (keyof PurchaseChange)[];
   const assignments = columns.map((column) => `${column} = ?`).join(', ');
   await db.runAsync(
-    `update purchases set ${assignments}, sync_state = 'PENDING', mutation_id = ?, updated_at = ? where id = ?`,
+    `update purchases set ${assignments}, ${pendingEdit}, updated_at = ? where id = ?`,
     ...columns.map((column) => change[column] ?? null),
     uuidV7(),
     new Date().toISOString(),
@@ -118,7 +117,7 @@ export async function createPurchase(db: SQLiteDatabase, values: PurchaseValues,
     );
     if (offerId) {
       await txn.runAsync(
-        `update offers set purchase_id = ?, sync_state = 'PENDING', mutation_id = ?, updated_at = ? where id = ?`,
+        `update offers set purchase_id = ?, ${pendingEdit}, updated_at = ? where id = ?`,
         id,
         uuidV7(),
         now,
@@ -134,7 +133,7 @@ export async function updatePurchase(db: SQLiteDatabase, id: string, values: Pur
     `update purchases
         set store_id = ?, product_description = ?, tracking_code = ?, purchase_date = ?, promised_date = ?,
             amount_minor = ?, shipping_minor = ?, currency = ?, tax_minor = ?, tax_due_date = ?,
-            sync_state = 'PENDING', mutation_id = ?, updated_at = ?
+            ${pendingEdit}, updated_at = ?
       where id = ?`,
     values.storeId,
     values.productDescription,

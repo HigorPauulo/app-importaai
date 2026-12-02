@@ -20,7 +20,11 @@ Registro do uso de ferramentas de IA, conforme a §9.1 do Norteador. Mantido ao 
 | Semana 9 | Redação dos casos de teste e da rastreabilidade | Plano de testes, rastreabilidade | Casos conferidos contra os requisitos |
 | Semana 9 | Proposta das regras de versionamento, do CI e da configuração do assistente | `CONTRIBUTING.md`, `CLAUDE.md`, `.github/`, `.claude/` | Regras revisadas e aprovadas pela equipe no PR |
 | a partir do Ciclo 1 | Apoio à codificação | `app/`, `api/` | a registrar por ciclo |
+| Semana 18 | Codex auxiliou na correção da ordem de envio das exclusões offline e nos testes do CT-64 | Sincronização da API, lotes do app e testes de regressão | Testes locais executados. Revisão da equipe pendente. |
 | Semana 18 | Revisão do PR das telas e construção da integração com a API e o PostgreSQL | Sessão, sincronização, câmbio, rastreio simulado, administração, lembretes, Compose e tela de teste local | Validação automatizada e revisão do integrante na branch de integração |
+| Semana 18 | Codex auxiliou na correção do reenvio após perda da resposta e nos testes do CT-63 | Fila SQLite, processamento da API e testes de regressão | Testes locais executados. Revisão da equipe pendente. |
+| Semana 18 | Codex auxiliou no rastreio real, alertas, refinamento das ofertas com referência do Figma e identidade no login | API, app, testes e [histórico da entrega](rastreio-ofertas.md) | Testes locais e revisão visual no emulador |
+| Semana 18 | Claude Code auditou o projeto antes do fechamento: gates da API com PostgreSQL efêmero e do app, revisão dos PRs #22 a #29 e ajuste do gate local da API | Relatório de auditoria, reviews dos PRs e `CLAUDE.md` e template de PR (#30) | Cada review e cada merge foi decidido e executado pelo integrante; achados conferidos nos logs dos testes |
 
 ## Responsabilidade
 

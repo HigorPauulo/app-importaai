@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, Card, EmptyState, Icon, ProgressRow, StackBar, StickyFooter, Text, colors, radius, shadows } from '@/shared/ui';
 
-import { compareOffers } from '../domain/offerComparison';
+import { compareListedPrices, compareOffers, type Comparison } from '../domain/offerComparison';
 import { groupOffers } from '../domain/offerList';
 import { useOffers } from './useOffers';
 
@@ -27,23 +27,69 @@ function TableFrame({ isScrollable, children }: { isScrollable: boolean; childre
   );
 }
 
+type TableColumn = { id: string; label: string; isLowest?: boolean };
+
+function OfferTable({ columns, rows }: { columns: TableColumn[]; rows: Comparison['rows'] }) {
+  const isWide = columns.length > 2;
+  const labelCell = isWide ? styles.fixedLabel : styles.labelCell;
+  return (
+    <View style={styles.table}>
+      <TableFrame isScrollable={isWide}>
+        <View style={styles.headerRow}>
+          <View style={labelCell} />
+          {columns.map((column) => (
+            <View key={column.id} style={styles.columnHead}>
+              <Text variant="body14Medium" numberOfLines={2}>{column.label}</Text>
+              {column.isLowest && (
+                <View style={styles.badge}>
+                  <Text variant="caption11Bold" color="successDark">MENOR</Text>
+                </View>
+              )}
+            </View>
+          ))}
+        </View>
+        {rows.map((row) => (
+          <View key={row.label} style={styles.row} accessible
+            accessibilityLabel={`${row.label}. ${row.values.map((value, index) => `${columns[index].label} ${value}`).join(', ')}`}>
+            <Text variant={row.isTotal ? 'body14Medium' : 'caption13'}
+              color={row.isTotal ? 'textStrong' : 'textMuted'} style={labelCell}>{row.label}</Text>
+            {row.values.map((value, index) => (
+              <Text key={columns[index].id} variant={row.isTotal ? 'body16Medium' : 'body14'}
+                color={row.isTotal && columns[index].isLowest ? 'successDark' : 'textStrong'}
+                align="right" style={styles.cell}>{value}</Text>
+            ))}
+          </View>
+        ))}
+      </TableFrame>
+    </View>
+  );
+}
+
 // T12 · Comparação (RF-06).
 export function ComparisonScreen({ groupId, onBack, onBuy, onOpenPurchase }: ComparisonScreenProps) {
   const { state, reload } = useOffers();
   const group =
     state.status === 'ready'
       ? groupOffers(
-          state.offers.filter((offer) => offer.groupId === groupId),
+          state.offers,
           state.rates,
           state.taxVersions,
           new Date(),
-        )[0]
+        ).find((product) => product.offers.some((offer) => offer.groupId === groupId))
       : undefined;
   const comparison = group ? compareOffers(group) : null;
+  const listed = group && !comparison && group.offers.length >= 2 ? compareListedPrices(group.offers) : [];
+  const unavailableOffers = group?.offers.filter(({ estimate }) => estimate.kind === 'unavailable') ?? [];
 
   const header = (
     <View style={styles.header}>
       <StackBar title="Comparação" onBack={onBack} />
+      {group && !comparison && listed.length >= 2 && (
+        <View style={styles.verdict}>
+          <Text variant="body14" color="textMuted">{group.name} · {group.offers.length} ofertas</Text>
+          <Text variant="section20" accessibilityRole="header">Preço e frete</Text>
+        </View>
+      )}
       {group && comparison && (
         <View style={styles.verdict}>
           <Text variant="body14" color="textMuted">
@@ -69,6 +115,7 @@ export function ComparisonScreen({ groupId, onBack, onBuy, onOpenPurchase }: Com
     return (
       <SafeAreaView style={styles.safeArea}>
         {header}
+        {state.status === 'loading' && <ActivityIndicator accessibilityLabel="Carregando ofertas" />}
         {state.status === 'error' && (
           <EmptyState
             icon="alert"
@@ -77,11 +124,31 @@ export function ComparisonScreen({ groupId, onBack, onBuy, onOpenPurchase }: Com
             action={<Button label="Tentar de novo" variant="secondary" onPress={reload} style={styles.stretch} />}
           />
         )}
-        {state.status === 'ready' && (
+        {listed.length >= 2 && (
+          <ScrollView style={styles.body} contentContainerStyle={styles.content}>
+            <OfferTable columns={listed.map(({ offer }) => ({ id: offer.id, label: offer.storeName }))}
+              rows={[
+                { label: 'Preço na loja', values: listed.map(({ price }) => price) },
+                { label: 'Frete', values: listed.map(({ shipping }) => shipping) },
+                { label: 'Subtotal', values: listed.map(({ total }) => total), isTotal: true },
+                ...(listed[0].difference === null ? [] : [
+                  { label: 'Diferença', values: listed.map(({ difference }) => difference ?? '—') },
+                ]),
+              ]} />
+            <Text variant="caption13" color="textMuted">
+              {unavailableOffers.some(({ estimate }) => estimate.kind === 'unavailable' && estimate.reason === 'NO_TAX_PARAMETERS')
+                ? 'O subtotal não inclui impostos. Aguarde a publicação dos parâmetros e sincronize no Perfil.'
+                : 'O subtotal não inclui impostos. Sincronize as cotações no Perfil para estimar o custo final.'}
+            </Text>
+          </ScrollView>
+        )}
+        {state.status === 'ready' && (!group || group.offers.length < 2) && (
           <EmptyState
             icon="scale"
-            title="Não há o que comparar"
-            description="A comparação precisa de pelo menos duas ofertas do mesmo produto com custo estimado."
+            title={group ? 'Só uma oferta para este produto' : 'Produto indisponível'}
+            description={group ? 'Volte para Ofertas e toque em Adicionar outra loja para comparar.' :
+              'Volte para Ofertas e abra a comparação do produto novamente.'}
+            action={<Button label="Voltar para ofertas" variant="secondary" onPress={onBack} style={styles.stretch} />}
           />
         )}
       </SafeAreaView>
@@ -89,55 +156,20 @@ export function ComparisonScreen({ groupId, onBack, onBuy, onOpenPurchase }: Com
   }
 
   const { cheapest } = comparison;
-  const isWide = comparison.columns.length > 2;
   const maxDifference = Math.max(...comparison.differences.map((item) => Math.abs(item.amount)));
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       {header}
       <ScrollView style={styles.body} contentContainerStyle={styles.content}>
-        <View style={styles.table}>
-          {/* Duas lojas cabem na largura; com mais, as colunas rolam para o lado e o rótulo ganha largura fixa. */}
-          <TableFrame isScrollable={isWide}>
-            <View style={styles.headerRow}>
-              <View style={isWide ? styles.fixedLabel : styles.labelCell} />
-              {comparison.columns.map((column, index) => (
-                <View key={column.offer.id} style={styles.columnHead}>
-                  <Text variant="body14Medium" numberOfLines={1}>
-                    {column.offer.storeName}
-                  </Text>
-                  {index === 0 && (
-                    <View style={styles.badge}>
-                      <Text variant="caption11Bold" color="successDark">
-                        MENOR
-                      </Text>
-                    </View>
-                  )}
-                </View>
-              ))}
-            </View>
-            {comparison.rows.map((row) => (
-              <View key={row.label} style={styles.row} accessible accessibilityLabel={`${row.label}: ${row.values.join(', ')}`}>
-                <Text
-                  variant={row.isTotal ? 'body14Medium' : 'caption13'}
-                  color={row.isTotal ? 'textStrong' : 'textMuted'}
-                  style={isWide ? styles.fixedLabel : styles.labelCell}>
-                  {row.label}
-                </Text>
-                {row.values.map((value, index) => (
-                  <Text
-                    key={comparison.columns[index].offer.id}
-                    variant={row.isTotal ? 'body16Medium' : 'body14'}
-                    color={row.isTotal && index === 0 ? 'successDark' : 'textStrong'}
-                    align="right"
-                    style={styles.cell}>
-                    {value}
-                  </Text>
-                ))}
-              </View>
-            ))}
-          </TableFrame>
-        </View>
+        {unavailableOffers.length > 0 && (
+          <Text variant="body14" color="textMuted">
+            Sem estimativa para {unavailableOffers.map(({ storeName }) => storeName).join(', ')}. O menor custo considera as ofertas com estimativa.
+          </Text>
+        )}
+        <OfferTable columns={comparison.columns.map(({ offer, total }) => ({
+          id: offer.id, label: offer.storeName, isLowest: total === comparison.columns[0].total,
+        }))} rows={comparison.rows} />
 
         <Card title={comparison.differenceTitle} isCompact gap={12}>
           {comparison.differences.map((item) => (

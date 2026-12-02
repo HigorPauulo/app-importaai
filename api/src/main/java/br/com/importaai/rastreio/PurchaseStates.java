@@ -20,7 +20,8 @@ public class PurchaseStates {
                            String computedAt, String statusSince, String claimWindowEndsOn) {}
     record Purchase(UUID id, long owner, LocalDate deadline, LocalDate receivedAt, OffsetDateTime archivedAt,
                     BigDecimal tax, LocalDate taxDue, OffsetDateTime taxPaid, Long eventId, String stage,
-                    OffsetDateTime eventAt) {}
+                    OffsetDateTime eventAt, Long activityId, OffsetDateTime activityAt, OffsetDateTime receivedInBrazilAt,
+                    OffsetDateTime importRefusedAt) {}
     record Occurrence(String reason, String key, String message) {}
 
     private final TrackingDao dao;
@@ -37,17 +38,25 @@ public class PurchaseStates {
     static Snapshot describe(Purchase purchase, LocalDate today) {
         String stage = purchase.stage();
         String status = purchase.receivedAt() != null ? "DELIVERED" : switch (stage == null ? "" : stage) {
-            case "POSTED", "ORIGIN_DEPARTURE", "INTERNATIONAL_TRANSIT" -> "INTERNATIONAL_TRANSIT";
-            case "ARRIVED_BRAZIL", "CUSTOMS", "AWAITING_PAYMENT", "DOMESTIC_TRANSIT", "OUT_FOR_DELIVERY" -> "IN_BRAZIL";
             case "DELIVERED" -> "DELIVERED";
             case "RETURNED" -> "RETURNED";
-            default -> "AWAITING_POSTING";
+            default -> {
+                if (purchase.importRefusedAt() != null) yield "IMPORT_REFUSED";
+                if (purchase.receivedInBrazilAt() != null) yield "IN_BRAZIL";
+                yield stage == null ? "AWAITING_POSTING" : "INTERNATIONAL_TRANSIT";
+            }
         };
         List<String> flags = new ArrayList<>();
         LocalDate claimEnd = purchase.deadline().plusDays(30);
         String eventAt = purchase.eventAt() == null ? null : purchase.eventAt().toString();
-        String statusSince = purchase.receivedAt() == null ? eventAt : purchase.receivedAt().toString();
-        if (!status.equals("DELIVERED") && !status.equals("RETURNED")) {
+        String activityAt = purchase.activityAt() == null ? null : purchase.activityAt().toString();
+        String statusSince = switch (status) {
+            case "IN_BRAZIL" -> purchase.receivedInBrazilAt().toString();
+            case "IMPORT_REFUSED" -> purchase.importRefusedAt().toString();
+            case "DELIVERED" -> purchase.receivedAt() == null ? eventAt : purchase.receivedAt().toString();
+            default -> eventAt;
+        };
+        if (!status.equals("DELIVERED") && !status.equals("RETURNED") && !status.equals("IMPORT_REFUSED")) {
             if (purchase.tax() == null && "AWAITING_PAYMENT".equals(stage)) {
                 flags.add("TAX_TO_REGISTER");
             } else if (purchase.tax() != null && purchase.taxPaid() == null && purchase.taxDue() != null) {
@@ -56,8 +65,9 @@ public class PurchaseStates {
             if (today.isAfter(purchase.deadline())) {
                 flags.add("DELAYED");
             }
-            if (purchase.eventAt() != null && ChronoUnit.DAYS.between(
-                    purchase.eventAt().atZoneSameInstant(ZONE).toLocalDate(), today) >= 15) {
+            if (("INTERNATIONAL_TRANSIT".equals(status) || "IN_BRAZIL".equals(status))
+                    && purchase.activityAt() != null && ChronoUnit.DAYS.between(
+                    purchase.activityAt().atZoneSameInstant(ZONE).toLocalDate(), today) >= 15) {
                 flags.add("STALLED");
             }
             if (today.isAfter(claimEnd)) {
@@ -66,11 +76,15 @@ public class PurchaseStates {
                 flags.add("CLAIM_WINDOW_CLOSING");
             }
         }
-        return new Snapshot(purchase.id(), status, flags, stage, eventAt, Instant.now().toString(), statusSince, claimEnd.toString());
+        return new Snapshot(purchase.id(), status, flags, stage, activityAt, Instant.now().toString(), statusSince, claimEnd.toString());
     }
 
     static List<Occurrence> occurrences(Purchase purchase, LocalDate today) {
         Snapshot state = describe(purchase, today);
+        if (state.status().equals("IMPORT_REFUSED")) {
+            return List.of(new Occurrence("IMPORT_REFUSED", purchase.importRefusedAt().toInstant().toString(),
+                    "A importação desta encomenda não foi autorizada. Consulte o rastreio para ver a atualização da transportadora."));
+        }
         List<Occurrence> results = new ArrayList<>();
         for (String flag : state.flags()) {
             switch (flag) {
@@ -80,7 +94,7 @@ public class PurchaseStates {
                         "A taxa desta compra passou do vencimento."));
                 case "DELAYED" -> results.add(new Occurrence(flag, purchase.deadline().toString(),
                         "A compra passou do prazo prometido."));
-                case "STALLED" -> results.add(new Occurrence(flag, purchase.eventId().toString(),
+                case "STALLED" -> results.add(new Occurrence(flag, purchase.activityId().toString(),
                         "A compra está há pelo menos 15 dias sem atualização."));
                 case "CLAIM_WINDOW_CLOSING" -> results.add(new Occurrence("CLAIM_WINDOW", state.claimWindowEndsOn(),
                         "A janela de reclamação desta compra está perto de fechar."));

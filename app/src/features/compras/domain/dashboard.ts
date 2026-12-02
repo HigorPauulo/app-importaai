@@ -3,7 +3,7 @@ import { daysBetween, toLocalDate } from '@/shared/date';
 import { plural } from '@/shared/text';
 
 import type { PurchaseDetail } from './purchaseDetail';
-import { isConcluded, type PurchaseStatus } from './purchaseList';
+import { isConcluded, isOnTheWay, type PurchaseStatus } from './purchaseList';
 
 export type DashboardPeriod = 'MONTH' | 'QUARTER' | 'YEAR';
 
@@ -70,7 +70,7 @@ export function buildDashboard(
   const start = monthStart(today, PERIOD_MONTHS[period]);
   const phrase = periodOptions(today).find((option) => option.value === period)?.phrase ?? '';
 
-  const open = purchases.filter((purchase) => !purchase.archivedAt && !isConcluded(purchase.status));
+  const open = purchases.filter((purchase) => !purchase.archivedAt && isOnTheWay(purchase.status));
   const openValues = open.map((purchase) => paidInBrl(purchase, rates));
   const withoutRate = (values: readonly (number | null)[]) => {
     const count = values.filter((value) => value === null).length;
@@ -113,9 +113,8 @@ export function buildDashboard(
     };
   });
 
-  // Nomes próprios, e não o selo em minúsculas: "No Brasil" leva maiúscula.
   const openStatuses: [PurchaseStatus, string][] = [
-    ['IN_BRAZIL', 'No Brasil'],
+    ['IN_BRAZIL', 'Trânsito nacional'],
     ['INTERNATIONAL_TRANSIT', 'Trânsito internacional'],
     ['AWAITING_POSTING', 'Aguardando postagem'],
   ];
@@ -127,6 +126,7 @@ export function buildDashboard(
     })),
     { label: `Entregues ${phrase}`, count: concludedInPeriod.filter((purchase) => purchase.status === 'DELIVERED').length },
     { label: `Devolvidas ${phrase}`, count: concludedInPeriod.filter((purchase) => purchase.status === 'RETURNED').length },
+    { label: 'Importação recusada', count: purchases.filter((purchase) => !purchase.archivedAt && purchase.status === 'IMPORT_REFUSED').length },
   ].filter((row, index) => index < 4 || row.count > 0);
 
   const punctuality = measurePunctuality(purchases, monthStart(today, 11));

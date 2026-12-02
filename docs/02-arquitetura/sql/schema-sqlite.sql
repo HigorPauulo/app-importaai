@@ -125,7 +125,7 @@ create index ix_tracking_events_timeline on tracking_events (purchase_id, occurr
 create table purchase_states (
     purchase_id   text primary key references purchases (id) on delete cascade,
     status        text not null check (status in (
-                      'AWAITING_POSTING', 'INTERNATIONAL_TRANSIT', 'IN_BRAZIL', 'DELIVERED', 'RETURNED')),
+                      'AWAITING_POSTING', 'INTERNATIONAL_TRANSIT', 'IN_BRAZIL', 'IMPORT_REFUSED', 'DELIVERED', 'RETURNED')),
     flags         text not null default '[]' check (json_valid(flags)),
     current_stage text,
     last_event_at text,

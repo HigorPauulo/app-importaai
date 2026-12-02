@@ -1,7 +1,7 @@
 import type { ExchangeRate } from '@/features/referencia/domain/currencyConverter';
 import type { TaxParameters } from '@/features/referencia/domain/taxParameters';
 
-import { compareOffers } from './offerComparison';
+import { compareListedPrices, compareOffers } from './offerComparison';
 import { groupOffers, type OfferListItem } from './offerList';
 
 const now = new Date('2026-10-12T12:00:00');
@@ -54,5 +54,17 @@ describe('compareOffers (RF-06)', () => {
   it('com uma oferta estimável só, não há comparação', () => {
     const [single] = groupOffers([offers[0]], rates, taxes, now);
     expect(compareOffers(single)).toBeNull();
+  });
+
+  it('compara preço e frete na mesma moeda mesmo sem dados fiscais', () => {
+    const [group] = groupOffers([offers[0], { ...offers[1], currency: 'CNY' }], [], [], now);
+    expect(compareOffers(group)).toBeNull();
+    expect(compareListedPrices(group.offers).map(({ offer, total, difference }) => [offer.id, total, difference]))
+      .toEqual([['b', '30,00 CNY', '0,00 CNY'], ['a', '180,00 CNY', '150,00 CNY']]);
+  });
+
+  it('mostra totais em moedas diferentes sem calcular uma diferença inválida', () => {
+    const [group] = groupOffers(offers, [], [], now);
+    expect(compareListedPrices(group.offers).map(({ difference }) => difference)).toEqual([null, null]);
   });
 });

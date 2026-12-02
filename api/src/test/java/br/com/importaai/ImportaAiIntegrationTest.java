@@ -17,6 +17,7 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import tools.jackson.databind.JsonNode;
@@ -34,6 +35,8 @@ class ImportaAiIntegrationTest {
     int port;
     @Autowired
     JsonMapper json;
+    @Autowired
+    JdbcTemplate jdbc;
 
     @DynamicPropertySource
     static void config(DynamicPropertyRegistry registry) {
@@ -100,6 +103,82 @@ class ImportaAiIntegrationTest {
         send("DELETE", "/me", otherAccess, null, 204);
     }
 
+    @Test
+    void switchesToDomesticTransitOnlyAfterCorreiosReceivesTheParcel() throws Exception {
+        String token = register("Comprador de rastreio").path("accessToken").asString();
+        String store = uuidV7();
+        String purchase = uuidV7();
+        LocalDate today = LocalDate.now(ZoneId.of("America/Sao_Paulo"));
+        try {
+            send("POST", "/sync/push", token, Map.of("items", List.of(
+                    mutation("store", store, 0, Map.of("name", "Loja de rastreio")),
+                    mutation("purchase", purchase, 0, Map.of("storeId", store, "productDescription", "Fone",
+                            "trackingCode", "IMPORTAAI24", "purchaseDate", today.toString(),
+                            "promisedDate", today.plusDays(10).toString(), "amount", "180.00", "currency", "CNY")))), 200);
+            trackingEvent(purchase, "ARRIVED_BRAZIL", "Chegou ao Brasil", 1);
+            assertThat(purchaseStatus(token)).isEqualTo("INTERNATIONAL_TRANSIT");
+            trackingEvent(purchase, "OTHER", "Objeto recebido pelos Correios do Brasil", 2);
+            assertThat(purchaseStatus(token)).isEqualTo("IN_BRAZIL");
+            trackingEvent(purchase, "INTERNATIONAL_TRANSIT", "Atualização do parceiro internacional", 3);
+            assertThat(purchaseStatus(token)).isEqualTo("IN_BRAZIL");
+            trackingEvent(purchase, "OTHER", "Importação nao autorizada", 4);
+            assertThat(purchaseStatus(token)).isEqualTo("IMPORT_REFUSED");
+            trackingEvent(purchase, "OTHER", "Objeto encaminhado para devolução", 5);
+            assertThat(purchaseStatus(token)).isEqualTo("IMPORT_REFUSED");
+            trackingEvent(purchase, "DELIVERED", "Objeto entregue", 6);
+            assertThat(purchaseStatus(token)).isEqualTo("DELIVERED");
+        } finally {
+            send("DELETE", "/me", token, null, 204);
+        }
+    }
+
+    private void trackingEvent(String purchase, String stage, String description, int order) {
+        jdbc.update("""
+                insert into tracking_events (purchase_id, occurred_at, stage, description, fingerprint)
+                values (?, now() - interval '1 hour' + (? * interval '1 minute'), ?, ?, ?)
+                """, UUID.fromString(purchase), order, stage, description, "%064d".formatted(order));
+    }
+
+    private String purchaseStatus(String token) throws Exception {
+        return send("GET", "/sync/pull", token, null, 200).path("purchaseStates").get(0).path("status").asString();
+    }
+
+    @Test
+    void reappliesEditedPurchaseAfterLostResponseWithoutOverwritingAnotherDevice() throws Exception {
+        String access = register("Comprador CT-63").path("accessToken").asString();
+        String store = uuidV7();
+        String id = uuidV7();
+        var date = LocalDate.now(ZoneId.of("America/Sao_Paulo"));
+        var create = mutation("purchase", id, 0, Map.of("productDescription", "Fone", "storeId", store,
+                "trackingCode", "IMPORTAAI63", "purchaseDate", date.toString(),
+                "promisedDate", date.plusDays(1).toString(), "amount", "18.0", "currency", "CNY"));
+        try {
+            send("POST", "/sync/push", access, Map.of("items", List.of(
+                    mutation("store", store, 0, Map.of("name", "CT-63")), create)), 200);
+            var retry = new java.util.HashMap<>(create);
+            retry.put("data", Map.of("notes", "Primeira edição offline", "amount", "18.00"));
+            for (int attempt = 0; attempt < 2; attempt++) {
+                JsonNode result = pushOne(access, retry);
+                assertThat(result.path("status").asString()).isEqualTo("accepted");
+                assertThat(result.path("version").asInt()).isEqualTo(2);
+            }
+            JsonNode purchase = send("GET", "/sync/pull", access, null, 200).path("purchases").get(0);
+            assertThat(purchase.path("notes").asString()).isEqualTo("Primeira edição offline");
+
+            var otherDevice = mutation("purchase", id, 2, Map.of("notes", "Edição em outro aparelho"));
+            assertThat(pushOne(access, otherDevice).path("version").asInt()).isEqualTo(3);
+            JsonNode conflict = pushOne(access, retry);
+            assertThat(conflict.path("error").path("code").asString()).isEqualTo("SYNC_CONFLICT");
+            assertThat(conflict.path("current").path("notes").asString()).isEqualTo("Edição em outro aparelho");
+        } finally {
+            send("DELETE", "/me", access, null, 204);
+        }
+    }
+
+    private JsonNode pushOne(String access, Map<String, Object> item) throws Exception {
+        return send("POST", "/sync/push", access, Map.of("items", List.of(item)), 200).path("results").get(0);
+    }
+
     private JsonNode register(String name) throws Exception {
         return send("POST", "/auth/register", null, Map.of(
                 "name", name, "email", UUID.randomUUID() + "@e2e.importaai.test", "password", "ImportaAiE2e582"), 201);
@@ -129,5 +208,52 @@ class ImportaAiIntegrationTest {
         UUID random = UUID.randomUUID();
         long first = System.currentTimeMillis() << 16 | 0x7000 | random.getMostSignificantBits() & 0xfff;
         return new UUID(first, random.getLeastSignificantBits()).toString();
+    }
+
+    @Test
+    void reusesTrackingCodeAndRetriesStoreDeletionAfterMovingItsLastPurchase() throws Exception {
+        String token = register("Comprador CT-64").path("accessToken").asString();
+        String oldStore = uuidV7();
+        String newStore = uuidV7();
+        String original = uuidV7();
+        String replacement = uuidV7();
+        var today = LocalDate.now(ZoneId.of("America/Sao_Paulo"));
+        var data = Map.<String, Object>of("storeId", oldStore, "trackingCode", "IMPORTAAI64",
+                "productDescription", "Fone", "currency", "CNY", "amount", "15.00",
+                "purchaseDate", today.toString(), "promisedDate", today.plusDays(2).toString());
+        try {
+            var setup = List.of(mutation("store", oldStore, 0, Map.of("name", "Origem")),
+                    mutation("store", newStore, 0, Map.of("name", "Destino")), mutation("purchase", original, 0, data));
+            assertAccepted(token, setup);
+            var replace = List.of(mutation("purchase", replacement, 0, data), deletion("purchase", original, 1));
+            assertAccepted(token, replace);
+            assertAccepted(token, replace);
+
+            var deleteStore = deletion("store", oldStore, 1);
+            JsonNode blocked = send("POST", "/sync/push", token, Map.of("items", List.of(deleteStore)), 200);
+            assertThat(blocked.path("results").get(0).path("error").path("code").asString()).isEqualTo("STORE_IN_USE");
+            assertAccepted(token, List.of(deleteStore, mutation("purchase", replacement, 1, Map.of("storeId", newStore))));
+            JsonNode snapshot = send("GET", "/sync/pull", token, null, 200);
+            assertThat(snapshot.path("stores").size()).isEqualTo(1);
+            assertThat(snapshot.path("purchases").size()).isEqualTo(1);
+            JsonNode remaining = snapshot.path("purchases").get(0);
+            assertThat(remaining.path("id").asString()).isEqualTo(replacement);
+            assertThat(remaining.path("storeId").asString()).isEqualTo(newStore);
+            assertThat(remaining.path("trackingCode").asString()).isEqualTo("IMPORTAAI64");
+        } finally {
+            send("DELETE", "/me", token, null, 204);
+        }
+    }
+
+    private void assertAccepted(String token, List<Map<String, Object>> items) throws Exception {
+        JsonNode results = send("POST", "/sync/push", token, Map.of("items", items), 200).path("results");
+        assertThat(results.size()).isEqualTo(items.size());
+        for (var result : results) {
+            assertThat(result.path("status").asString()).as(result.toString()).isEqualTo("accepted");
+        }
+    }
+
+    private static Map<String, Object> deletion(String entity, String id, int version) {
+        return Map.of("entity", entity, "op", "delete", "id", id, "mutationId", uuidV7(), "baseVersion", version);
     }
 }

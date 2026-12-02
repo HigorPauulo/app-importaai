@@ -53,6 +53,23 @@ function toCompared(offer: OfferView): ComparedOffer | null {
 
 const signed = (amount: number) => `${amount < 0 ? '−' : '+'} ${formatMoney(Math.abs(amount))}`;
 
+export function compareListedPrices(offers: readonly OfferView[]) {
+  const total = (offer: OfferView) => offer.priceMinor + offer.shippingMinor;
+  const sameCurrency = offers.length >= 2 && offers.every(
+    (offer) => offer.currency === offers[0].currency && offer.minorUnits === offers[0].minorUnits,
+  );
+  const sorted = sameCurrency ? [...offers].sort((a, b) => total(a) - total(b)) : offers;
+  return sorted.map((offer) => ({
+    offer,
+    price: formatMoney(offer.priceMinor, offer.currency, offer.minorUnits),
+    shipping: offer.shippingMinor === 0 ? 'grátis' : formatMoney(offer.shippingMinor, offer.currency, offer.minorUnits),
+    total: formatMoney(total(offer), offer.currency, offer.minorUnits),
+    difference: sameCurrency
+      ? formatMoney(total(offer) - total(sorted[0]), offer.currency, offer.minorUnits)
+      : null,
+  }));
+}
+
 // Por que a mais barata ganha, dito pela parcela que mais pesou na diferença.
 function explain(best: ComparedOffer, runnerUp: ComparedOffer, mainPart: Part): string {
   const productGap = Math.abs(runnerUp.product - best.product);

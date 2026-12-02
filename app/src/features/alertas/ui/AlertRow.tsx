@@ -12,6 +12,7 @@ const reasonStyles: Record<AlertReason, { icon: IconName; background: ColorName;
   DELAYED: { icon: 'clock', background: 'errorBg', color: 'errorDark' },
   STALLED: { icon: 'package', background: 'warningBg', color: 'warningDark' },
   CLAIM_WINDOW: { icon: 'clock', background: 'warningBg', color: 'warningDark' },
+  IMPORT_REFUSED: { icon: 'alert', background: 'errorBg', color: 'errorDark' },
 };
 
 type AlertRowProps = {

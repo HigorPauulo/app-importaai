@@ -26,13 +26,14 @@ As 11 regras que o sistema impõe, com o comportamento esperado e como verificar
 
 ## RN01 · Situação derivada
 
-A situação é calculada a partir do **último evento classificado**. Eventos com texto não reconhecido recebem a etapa `OUTRO` e são ignorados, para que uma novidade da fonte produza falta de informação, nunca informação errada.
+A situação considera o **último evento classificado** e se já houve confirmação de recebimento pelos Correios do Brasil. A confirmação vale mesmo que a fonte tenha classificado o evento como `OTHER`.
 
 | Etapa do último evento | Situação |
 |---|---|
 | nenhuma | Aguardando postagem |
-| Postado · Saída da origem · Trânsito internacional | Trânsito internacional |
-| Chegada ao Brasil · Fiscalização · Aguardando pagamento · Em distribuição · Saiu para entrega | No Brasil |
+| Objeto em movimento, antes de "Objeto recebido pelos Correios do Brasil" | Trânsito internacional |
+| A partir de "Objeto recebido pelos Correios do Brasil", mesmo com atualizações posteriores da transportadora internacional | Trânsito nacional |
+| "Importação não autorizada", até haver confirmação de entrega ou devolução | Importação recusada |
 | Entregue | **Entregue** (final) |
 | Devolvido | **Devolvida** (final) |
 | qualquer, com recebimento confirmado pelo usuário | **Entregue** (final) |

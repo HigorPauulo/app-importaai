@@ -27,7 +27,7 @@ export async function reconcileTaxReminders(db: SQLiteDatabase, owner: number): 
     left join purchase_states s on s.purchase_id = p.id
     where p.deleted_at is null and p.archived_at is null and p.received_at is null
       and p.tax_paid_at is null and p.tax_due_date is not null
-      and coalesce(s.status, '') not in ('DELIVERED', 'RETURNED')
+      and coalesce(s.status, '') not in ('DELIVERED', 'RETURNED', 'IMPORT_REFUSED')
   `);
   const desired = new Map<string, { date: Date; id: string; text: string }>();
   for (const purchase of purchases) {

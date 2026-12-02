@@ -227,7 +227,9 @@ export function OfferScreen({ offerId, groupId, onBack, onSaved, onConvert, onOp
           </View>
           <Text variant="caption13" color="textMuted">
             {estimate?.kind === 'unavailable'
-              ? 'A estimativa aparece depois da próxima sincronização.'
+              ? estimate.reason === 'NO_RATE'
+                ? 'Sincronize as cotações no Perfil.'
+                : 'A estimativa depende dos parâmetros publicados pelo administrador.'
               : 'Custo final para receber em casa, com frete e impostos'}
           </Text>
           {estimate?.kind === 'estimated' && estimate.isStaleRate && (

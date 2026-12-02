@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Icon, Text, colors, radius, shadows } from '@/shared/ui';
+import { ActionSheet, Icon, IconButton, Text, colors, radius, shadows } from '@/shared/ui';
 
 import type { OfferGroup } from '../domain/offerList';
 import { OfferRow } from './OfferRow';
@@ -10,12 +11,14 @@ type OfferGroupCardProps = {
   onCompare?: () => void;
   onOfferPress?: (offerId: string) => void;
   onAddOffer?: () => void;
+  onDelete?: () => void;
 };
 
 // "grupo-produto" da T10: o produto, as ofertas dele e "Comparar". Com uma oferta só,
 // convida a adicionar outra loja (telas.md).
-export function OfferGroupCard({ group, onCompare, onOfferPress, onAddOffer }: OfferGroupCardProps) {
+export function OfferGroupCard({ group, onCompare, onOfferPress, onAddOffer, onDelete }: OfferGroupCardProps) {
   const count = group.offers.length;
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   return (
     <View style={styles.card}>
@@ -36,6 +39,7 @@ export function OfferGroupCard({ group, onCompare, onOfferPress, onAddOffer }: O
             </Text>
           </Pressable>
         )}
+        {onDelete && <IconButton icon="more-vertical" accessibilityLabel={`Opções de ${group.name}`} onPress={() => setIsMenuOpen(true)} />}
       </View>
       {group.offers.map((offer) => (
         <View key={offer.id} style={styles.divider}>
@@ -50,15 +54,19 @@ export function OfferGroupCard({ group, onCompare, onOfferPress, onAddOffer }: O
           </Text>
         </Pressable>
       )}
+      {isMenuOpen && onDelete && (
+        <ActionSheet isVisible title={group.name} onClose={() => setIsMenuOpen(false)}
+          actions={[{ label: 'Excluir conjunto', icon: 'trash', isDestructive: true, onPress: onDelete }]} />
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: { borderRadius: radius.card, backgroundColor: colors.surfaceWhite, overflow: 'hidden', ...shadows.sm },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingLeft: 16, paddingRight: 8 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 8, paddingLeft: 16, paddingRight: 4 },
   texts: { flex: 1 },
-  link: { height: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12 },
+  link: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 4 },
   divider: { borderTopWidth: 1, borderTopColor: colors.borderDefault },
   add: { height: 48, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16 },
 });

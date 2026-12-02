@@ -1,9 +1,10 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { baseline } from './migrations/001_baseline';
+import { importRefusedStatus } from './migrations/002_import_refused_status';
 
 // A posição na lista é a versão: a migration de índice 0 leva a base à versão 1.
-export const MIGRATIONS: readonly string[] = [baseline];
+export const MIGRATIONS: readonly string[] = [baseline, importRefusedStatus];
 
 type MigratableDatabase = Pick<SQLiteDatabase, 'execAsync' | 'getFirstAsync' | 'withExclusiveTransactionAsync'>;
 

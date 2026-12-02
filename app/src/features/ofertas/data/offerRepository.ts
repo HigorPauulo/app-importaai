@@ -1,6 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { uuidV7 } from '@/shared/db/uuid';
+import { pendingEdit } from '@/shared/sync/pendingEdit';
 
 import type { OfferListItem } from '../domain/offerList';
 
@@ -82,7 +83,7 @@ export async function createOffer(db: SQLiteDatabase, group: { id: string } | { 
 export async function updateOffer(db: SQLiteDatabase, id: string, input: OfferInput): Promise<void> {
   await db.runAsync(
     `update offers set store_id = ?, price_minor = ?, shipping_minor = ?, currency = ?,
-            sync_state = 'PENDING', mutation_id = ?, updated_at = ? where id = ?`,
+            ${pendingEdit}, updated_at = ? where id = ?`,
     input.storeId,
     input.priceMinor,
     input.shippingMinor,
@@ -98,14 +99,14 @@ export async function deleteOffer(db: SQLiteDatabase, id: string, groupId: strin
   const now = new Date().toISOString();
   await db.withExclusiveTransactionAsync(async (txn) => {
     await txn.runAsync(
-      `update offers set deleted_at = ?, sync_state = 'PENDING', mutation_id = ?, updated_at = ? where id = ?`,
+      `update offers set deleted_at = ?, ${pendingEdit}, updated_at = ? where id = ?`,
       now,
       uuidV7(),
       now,
       id,
     );
     await txn.runAsync(
-      `update product_groups set deleted_at = ?, sync_state = 'PENDING', mutation_id = ?, updated_at = ?
+      `update product_groups set deleted_at = ?, ${pendingEdit}, updated_at = ?
         where id = ? and not exists (select 1 from offers where product_group_id = ? and deleted_at is null)`,
       now,
       uuidV7(),
@@ -113,5 +114,26 @@ export async function deleteOffer(db: SQLiteDatabase, id: string, groupId: strin
       groupId,
       groupId,
     );
+  });
+}
+
+export async function deleteOfferGroups(db: SQLiteDatabase, groupIds: readonly string[]): Promise<void> {
+  const now = new Date().toISOString();
+  await db.withExclusiveTransactionAsync(async (txn) => {
+    for (const groupId of groupIds) {
+      const offers = await txn.getAllAsync<{ id: string }>(
+        'select id from offers where product_group_id = ? and deleted_at is null', groupId,
+      );
+      for (const { id } of offers) {
+        await txn.runAsync(
+          `update offers set deleted_at = ?, ${pendingEdit}, updated_at = ? where id = ?`,
+          now, uuidV7(), now, id,
+        );
+      }
+      await txn.runAsync(
+        `update product_groups set deleted_at = ?, ${pendingEdit}, updated_at = ? where id = ? and deleted_at is null`,
+        now, uuidV7(), now, groupId,
+      );
+    }
   });
 }

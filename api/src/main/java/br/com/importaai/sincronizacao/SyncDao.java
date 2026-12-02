@@ -46,6 +46,16 @@ class SyncDao {
                 + " where user_id = ? and id = ? and deleted_at is null)", Boolean.class, userId, id));
     }
 
+    boolean matches(SyncEntity entity, long userId, UUID id, Map<SyncEntity.Field, Object> fields) {
+        // Compara nos tipos do PostgreSQL para respeitar decimais, fusos e valores nulos no reenvio.
+        String predicates = fields.keySet().stream()
+                .map(field -> field.column() + " is not distinct from ?").collect(Collectors.joining(" and "));
+        List<Object> args = new ArrayList<>(List.of(userId, id));
+        args.addAll(fields.values());
+        return Boolean.TRUE.equals(jdbc.queryForObject("select exists(select 1 from " + entity.table
+                + " where user_id = ? and id = ? and " + predicates + ")", Boolean.class, args.toArray()));
+    }
+
     Integer insert(SyncEntity entity, long userId, UUID id, UUID mutation, Map<SyncEntity.Field, Object> fields) {
         String columns = fields.keySet().stream().map(SyncEntity.Field::column).collect(Collectors.joining(", "));
         String parameters = String.join(", ", Collections.nCopies(fields.size(), "?"));
@@ -156,6 +166,10 @@ class SyncDao {
                 select id, purchase_id, reason, message, created_at, read_at from (
                   select n.*, count(read_at) over (order by created_at desc, id desc) as read_rank
                   from notifications n where user_id = ?
+                    and (reason <> 'STALLED' or occurrence_key = (
+                      select e.id::text from tracking_events e where e.purchase_id = n.purchase_id
+                      order by e.occurred_at desc, e.id desc limit 1
+                    ))
                 ) retained where read_at is null or read_rank <= 50 order by created_at desc, id desc
                 """, (rs, row) -> {
             Map<String, Object> data = new LinkedHashMap<>();
