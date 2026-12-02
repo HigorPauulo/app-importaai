@@ -4,6 +4,17 @@ Liga cada requisito à regra que o governa, aos dados que usa, às telas que o m
 
 ---
 
+## Estado desta cópia
+
+A branch `test/concluir-qualidade-alex` é local e ainda não tem PR. Por isso, a coluna PR continua vazia até a publicação e abertura do PR.
+
+| Execução | Resultado | Observação |
+|---|---|---|
+| App, `npm test -- --runInBand` | 16 suítes, 106 testes aprovados | Inclui o teste da cotação com exatamente 24 horas |
+| API, `sh ./mvnw test` | Build concluído; 4 testes pulados | A execução HTTP exige `IMPORTAAI_E2E_DB`; esta sessão não tinha PostgreSQL disponível |
+
+---
+
 ## Requisitos
 
 | RF | Regras | Tabelas | Telas | Testes | Ciclo | PR |
