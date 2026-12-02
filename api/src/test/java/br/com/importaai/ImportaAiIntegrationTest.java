@@ -17,6 +17,7 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import tools.jackson.databind.JsonNode;
@@ -34,6 +35,8 @@ class ImportaAiIntegrationTest {
     int port;
     @Autowired
     JsonMapper json;
+    @Autowired
+    JdbcTemplate jdbc;
 
     @DynamicPropertySource
     static void config(DynamicPropertyRegistry registry) {
@@ -98,6 +101,42 @@ class ImportaAiIntegrationTest {
         send("POST", "/auth/refresh", null, Map.of("refreshToken", renewed.path("refreshToken").asString()), 410);
         send("DELETE", "/me", access, null, 204);
         send("DELETE", "/me", otherAccess, null, 204);
+    }
+
+    @Test
+    void switchesToDomesticTransitOnlyAfterCorreiosReceivesTheParcel() throws Exception {
+        String token = register("Comprador de rastreio").path("accessToken").asString();
+        String store = uuidV7();
+        String purchase = uuidV7();
+        LocalDate today = LocalDate.now(ZoneId.of("America/Sao_Paulo"));
+        try {
+            send("POST", "/sync/push", token, Map.of("items", List.of(
+                    mutation("store", store, 0, Map.of("name", "Loja de rastreio")),
+                    mutation("purchase", purchase, 0, Map.of("storeId", store, "productDescription", "Fone",
+                            "trackingCode", "IMPORTAAI24", "purchaseDate", today.toString(),
+                            "promisedDate", today.plusDays(10).toString(), "amount", "180.00", "currency", "CNY")))), 200);
+            trackingEvent(purchase, "ARRIVED_BRAZIL", "Chegou ao Brasil", 1);
+            assertThat(purchaseStatus(token)).isEqualTo("INTERNATIONAL_TRANSIT");
+            trackingEvent(purchase, "OTHER", "Objeto recebido pelos Correios do Brasil", 2);
+            assertThat(purchaseStatus(token)).isEqualTo("IN_BRAZIL");
+            trackingEvent(purchase, "INTERNATIONAL_TRANSIT", "Atualização do parceiro internacional", 3);
+            assertThat(purchaseStatus(token)).isEqualTo("IN_BRAZIL");
+            trackingEvent(purchase, "DELIVERED", "Objeto entregue", 4);
+            assertThat(purchaseStatus(token)).isEqualTo("DELIVERED");
+        } finally {
+            send("DELETE", "/me", token, null, 204);
+        }
+    }
+
+    private void trackingEvent(String purchase, String stage, String description, int order) {
+        jdbc.update("""
+                insert into tracking_events (purchase_id, occurred_at, stage, description, fingerprint)
+                values (?, now() - interval '1 hour' + (? * interval '1 minute'), ?, ?, ?)
+                """, UUID.fromString(purchase), order, stage, description, "%064d".formatted(order));
+    }
+
+    private String purchaseStatus(String token) throws Exception {
+        return send("GET", "/sync/pull", token, null, 200).path("purchaseStates").get(0).path("status").asString();
     }
 
     private JsonNode register(String name) throws Exception {
