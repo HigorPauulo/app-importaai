@@ -121,7 +121,11 @@ class ImportaAiIntegrationTest {
             assertThat(purchaseStatus(token)).isEqualTo("IN_BRAZIL");
             trackingEvent(purchase, "INTERNATIONAL_TRANSIT", "Atualização do parceiro internacional", 3);
             assertThat(purchaseStatus(token)).isEqualTo("IN_BRAZIL");
-            trackingEvent(purchase, "DELIVERED", "Objeto entregue", 4);
+            trackingEvent(purchase, "OTHER", "Importação nao autorizada", 4);
+            assertThat(purchaseStatus(token)).isEqualTo("IMPORT_REFUSED");
+            trackingEvent(purchase, "OTHER", "Objeto encaminhado para devolução", 5);
+            assertThat(purchaseStatus(token)).isEqualTo("IMPORT_REFUSED");
+            trackingEvent(purchase, "DELIVERED", "Objeto entregue", 6);
             assertThat(purchaseStatus(token)).isEqualTo("DELIVERED");
         } finally {
             send("DELETE", "/me", token, null, 204);

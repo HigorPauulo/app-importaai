@@ -20,7 +20,8 @@ public class PurchaseStates {
                            String computedAt, String statusSince, String claimWindowEndsOn) {}
     record Purchase(UUID id, long owner, LocalDate deadline, LocalDate receivedAt, OffsetDateTime archivedAt,
                     BigDecimal tax, LocalDate taxDue, OffsetDateTime taxPaid, Long eventId, String stage,
-                    OffsetDateTime eventAt, Long activityId, OffsetDateTime activityAt, OffsetDateTime receivedInBrazilAt) {}
+                    OffsetDateTime eventAt, Long activityId, OffsetDateTime activityAt, OffsetDateTime receivedInBrazilAt,
+                    OffsetDateTime importRefusedAt) {}
     record Occurrence(String reason, String key, String message) {}
 
     private final TrackingDao dao;
@@ -39,8 +40,11 @@ public class PurchaseStates {
         String status = purchase.receivedAt() != null ? "DELIVERED" : switch (stage == null ? "" : stage) {
             case "DELIVERED" -> "DELIVERED";
             case "RETURNED" -> "RETURNED";
-            default -> purchase.receivedInBrazilAt() != null ? "IN_BRAZIL"
-                    : stage == null ? "AWAITING_POSTING" : "INTERNATIONAL_TRANSIT";
+            default -> {
+                if (purchase.importRefusedAt() != null) yield "IMPORT_REFUSED";
+                if (purchase.receivedInBrazilAt() != null) yield "IN_BRAZIL";
+                yield stage == null ? "AWAITING_POSTING" : "INTERNATIONAL_TRANSIT";
+            }
         };
         List<String> flags = new ArrayList<>();
         LocalDate claimEnd = purchase.deadline().plusDays(30);
@@ -48,10 +52,11 @@ public class PurchaseStates {
         String activityAt = purchase.activityAt() == null ? null : purchase.activityAt().toString();
         String statusSince = switch (status) {
             case "IN_BRAZIL" -> purchase.receivedInBrazilAt().toString();
+            case "IMPORT_REFUSED" -> purchase.importRefusedAt().toString();
             case "DELIVERED" -> purchase.receivedAt() == null ? eventAt : purchase.receivedAt().toString();
             default -> eventAt;
         };
-        if (!status.equals("DELIVERED") && !status.equals("RETURNED")) {
+        if (!status.equals("DELIVERED") && !status.equals("RETURNED") && !status.equals("IMPORT_REFUSED")) {
             if (purchase.tax() == null && "AWAITING_PAYMENT".equals(stage)) {
                 flags.add("TAX_TO_REGISTER");
             } else if (purchase.tax() != null && purchase.taxPaid() == null && purchase.taxDue() != null) {
