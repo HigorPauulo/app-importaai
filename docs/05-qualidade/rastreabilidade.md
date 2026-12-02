@@ -6,12 +6,12 @@ Liga cada requisito à regra que o governa, aos dados que usa, às telas que o m
 
 ## Estado desta cópia
 
-A branch `test/concluir-qualidade-alex` é local e ainda não tem PR. Por isso, a coluna PR continua vazia até a publicação e abertura do PR.
+O PR [#28](https://github.com/HigorPauulo/app-importaai/pull/28) propõe a cobertura automatizada dos CTs indicados abaixo e aguarda revisão e merge. A indicação na coluna PR identifica cobertura de teste, não implementação de código de produção.
 
 | Execução | Resultado | Observação |
 |---|---|---|
-| App, `npm test -- --runInBand` | 16 suítes, 106 testes aprovados | Inclui o teste da cotação com exatamente 24 horas |
-| API, `sh ./mvnw test` | Build concluído; 4 testes pulados | A execução HTTP exige `IMPORTAAI_E2E_DB`; esta sessão não tinha PostgreSQL disponível |
+| App, `npm test -- --runInBand` | Aprovado: 16 suítes, 106 testes | Inclui o teste da cotação com exatamente 24 horas |
+| API, `sh ./mvnw test` | Compilação concluída; 4 testes de integração pulados | `IMPORTAAI_E2E_DB` não estava configurada; os testes HTTP dependem do banco E2E |
 
 ---
 
@@ -20,10 +20,10 @@ A branch `test/concluir-qualidade-alex` é local e ainda não tem PR. Por isso, 
 | RF | Regras | Tabelas | Telas | Testes | Ciclo | PR |
 |:---:|:---:|---|:---:|:---:|:---:|:---:|
 | RF-01 | RN08 | users | T02 | CT-01, CT-02 | 1 | |
-| RF-02 | RN08 | users, refresh_tokens | T01 | CT-03 a CT-05 | 1 | |
+| RF-02 | RN08 | users, refresh_tokens | T01 | CT-03 a CT-05 | 1 | [#28](https://github.com/HigorPauulo/app-importaai/pull/28) (teste) |
 | RF-03 | RN08 | users, refresh_tokens, devices | T09 | CT-06, CT-54, CT-60, CT-61 | 1 | |
 | RF-04 | RN08 | product_groups, offers, stores | T10, T11 | CT-07, CT-08 | 2 | |
-| RF-05 | RN07, RN10 | offers, exchange_rates, tax_parameters | T11 | CT-09 a CT-11 | 2 | |
+| RF-05 | RN07, RN10 | offers, exchange_rates, tax_parameters | T11 | CT-09 a CT-11 | 2 | [#28](https://github.com/HigorPauulo/app-importaai/pull/28) (teste) |
 | RF-06 | RN07, RN10 | product_groups, offers | T12 | CT-12 | 2 | |
 | RF-07 | · | offers, purchases | T05, T11, T12 | CT-13 | 2 | |
 | RF-08 | RN09 | purchases, stores | T05 | CT-14 a CT-16 | 2 | |
@@ -35,11 +35,11 @@ A branch `test/concluir-qualidade-alex` é local e ainda não tem PR. Por isso, 
 | RF-14 | RN01 | purchases | T03 | CT-28, CT-29 | 2 | |
 | RF-15 | RN02, RN03, RN05, RN06 | purchases, notification_occurrences, notifications | T03, T08 | CT-30 a CT-32 | 3 | |
 | RF-16 | RN04, RN06 | purchases, tracking_events, notification_occurrences, notifications | T04, T08 | CT-33, CT-34 | 3 | |
-| RF-17 | RN06, RN11 | notification_occurrences, notifications | T08 | CT-35, CT-36, CT-56 | 3 | |
+| RF-17 | RN06, RN11 | notification_occurrences, notifications | T08 | CT-35, CT-36, CT-56 | 3 | [#28](https://github.com/HigorPauulo/app-importaai/pull/28) (teste) |
 | RF-18 | RN01, RN07 | purchases, exchange_rates | T06 | CT-37, CT-38 | 4 | |
 | RF-19 | RN02 | purchases, stores | T06 | CT-39 | 4 | |
 | RF-20 | · | base local, colunas de sincronização | T03, T04, T10 | CT-40 a CT-42, CT-48 a CT-52, CT-57, CT-59, CT-62 a CT-66 | 3 | |
-| RF-21 | RN08 | users, refresh_tokens, devices | T13 | CT-43, CT-44, CT-54, CT-60 | 4 | |
+| RF-21 | RN08 | users, refresh_tokens, devices | T13 | CT-43, CT-44, CT-54, CT-60 | 4 | [#28](https://github.com/HigorPauulo/app-importaai/pull/28) (teste) |
 | RF-22 | RN07, RN10 | exchange_rates, tax_parameters | T14 | CT-45, CT-46 | 4 | |
 | RF-23 | RN03 | integration_runs, purchases | T15 | CT-47, CT-58 | 4 | |
 
