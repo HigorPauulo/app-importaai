@@ -126,12 +126,12 @@ export async function deleteOfferGroups(db: SQLiteDatabase, groupIds: readonly s
       );
       for (const { id } of offers) {
         await txn.runAsync(
-          "update offers set deleted_at = ?, sync_state = 'PENDING', mutation_id = ?, updated_at = ? where id = ?",
+          `update offers set deleted_at = ?, ${pendingEdit}, updated_at = ? where id = ?`,
           now, uuidV7(), now, id,
         );
       }
       await txn.runAsync(
-        "update product_groups set deleted_at = ?, sync_state = 'PENDING', mutation_id = ?, updated_at = ? where id = ? and deleted_at is null",
+        `update product_groups set deleted_at = ?, ${pendingEdit}, updated_at = ? where id = ? and deleted_at is null`,
         now, uuidV7(), now, groupId,
       );
     }
