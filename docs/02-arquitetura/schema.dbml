@@ -175,7 +175,7 @@ Table "tracking_events" {
 
 Table "notification_occurrences" {
   "purchase_id" uuid [not null]
-  "reason" varchar(16) [not null]
+  "reason" varchar(16) [not null, note: 'TAX_DETECTED, TAX_DUE, TAX_OVERDUE, DELAYED, STALLED, CLAIM_WINDOW, IMPORT_REFUSED (V2)']
   "occurrence_key" varchar(40) [not null]
   "created_at" timestamptz [not null, default: `now()`]
 

@@ -177,7 +177,7 @@ A fonte devolve o histórico inteiro a cada consulta, sem identificador por even
 | `DOMESTIC_TRANSIT` · `OUT_FOR_DELIVERY` | Em distribuição · Saiu para entrega |
 | `DELIVERED` · `RETURNED` · `OTHER` | Entregue · Devolvido · Outro (ignorado pela RN01) |
 
-**`notification_occurrences`** · fatos que já geraram alerta. Chave primária `(purchase_id, reason, occurrence_key)`. Nunca apagada pela retenção; só some com a compra.
+**`notification_occurrences`** · fatos que já geraram alerta. Chave primária `(purchase_id, reason, occurrence_key)`. Nunca apagada pela retenção; só some com a compra. `reason` aceita `TAX_DETECTED`, `TAX_DUE`, `TAX_OVERDUE`, `DELAYED`, `STALLED`, `CLAIM_WINDOW` e `IMPORT_REFUSED`, este último incluído pela migration V2.
 
 **`notifications`** · alertas exibidos
 
@@ -328,6 +328,7 @@ Esquema completo em [`sql/schema-sqlite.sql`](sql/schema-sqlite.sql). Uma base p
 | + `refresh_tokens` | Sair e bloquear precisam ter efeito imediato |
 | + `users.blocked_at`; `blocked_until` → `locked_until` | T13 mostra a data do bloqueio; bloqueio automático e pelo administrador eram confundidos |
 | + `currencies` | Moeda válida garantida no banco |
+| + motivo `IMPORT_REFUSED` em `notification_occurrences` (V2) | Importação recusada na fiscalização precisa avisar o comprador |
 | + `row_version`, `change_xid`, `last_mutation_id` | Protocolo de sincronização ([ADR-008](decisoes/adr-008-protocolo-de-sincronizacao.md)) |
 | `sync_runs` → `integration_runs`, com `integration` e `source` | "Sincronização" é a troca aparelho-servidor; a rotina de rastreio é integração. Passa a registrar também a cotação |
 | `purchases.last_synced_at` → `tracking_checked_at` | Mesmo motivo |
