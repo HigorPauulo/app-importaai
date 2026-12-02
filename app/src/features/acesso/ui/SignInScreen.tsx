@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, View, type TextInput } from 'react-native';
+import { Image, KeyboardAvoidingView, ScrollView, StyleSheet, View, type TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { BrandMark, Button, Icon, PasswordField, Text, TextField, Toast, colors } from '@/shared/ui';
+import { Button, Icon, PasswordField, Text, TextField, Toast, colors } from '@/shared/ui';
 
 import {
   describeSignInFailure,
@@ -47,7 +47,9 @@ export function SignInScreen({ initialEmail = '', signIn, onSignedIn, onCreateAc
     <SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView behavior="padding" style={styles.fill}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <BrandMark />
+          <View style={styles.brand} accessible accessibilityRole="image" accessibilityLabel="Importa Aí">
+            <Image source={require('../../../../assets/importa-ai-login.png')} style={styles.brandImage} resizeMode="contain" />
+          </View>
 
           <View style={styles.title}>
             <Text variant="title28" accessibilityRole="header">
@@ -115,15 +117,16 @@ export function SignInScreen({ initialEmail = '', signIn, onSignedIn, onCreateAc
   );
 }
 
-// Espaços verticais medidos no frame T01 do Figma (48, 32, 28) e o rodapé empurrado para baixo.
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.surfaceWhite },
   fill: { flex: 1 },
   content: { flexGrow: 1, padding: 24 },
-  title: { gap: 8, marginTop: 48 },
-  form: { gap: 20, marginTop: 32 },
-  submit: { marginTop: 28 },
-  footer: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', gap: 12, paddingTop: 32 },
+  brand: { alignSelf: 'center', height: 150, maxWidth: '100%', overflow: 'hidden' },
+  brandImage: { width: 208, height: 208 },
+  title: { gap: 8, marginTop: 16 },
+  form: { gap: 20, marginTop: 24 },
+  submit: { marginTop: 20 },
+  footer: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', gap: 12, paddingTop: 24 },
   fullWidth: { alignSelf: 'stretch' },
   security: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: 8 },
 });
