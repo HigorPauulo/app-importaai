@@ -61,6 +61,8 @@ export function compareListedPrices(offers: readonly OfferView[]) {
   const sorted = sameCurrency ? [...offers].sort((a, b) => total(a) - total(b)) : offers;
   return sorted.map((offer) => ({
     offer,
+    price: formatMoney(offer.priceMinor, offer.currency, offer.minorUnits),
+    shipping: offer.shippingMinor === 0 ? 'grátis' : formatMoney(offer.shippingMinor, offer.currency, offer.minorUnits),
     total: formatMoney(total(offer), offer.currency, offer.minorUnits),
     difference: sameCurrency
       ? formatMoney(total(offer) - total(sorted[0]), offer.currency, offer.minorUnits)
