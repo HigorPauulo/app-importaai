@@ -21,6 +21,7 @@ Registro do uso de ferramentas de IA, conforme a §9.1 do Norteador. Mantido ao 
 | Semana 9 | Proposta das regras de versionamento, do CI e da configuração do assistente | `CONTRIBUTING.md`, `CLAUDE.md`, `.github/`, `.claude/` | Regras revisadas e aprovadas pela equipe no PR |
 | a partir do Ciclo 1 | Apoio à codificação | `app/`, `api/` | a registrar por ciclo |
 | Semana 18 | Revisão do PR das telas e construção da integração com a API e o PostgreSQL | Sessão, sincronização, câmbio, rastreio simulado, administração, lembretes, Compose e tela de teste local | Validação automatizada e revisão do integrante na branch de integração |
+| Etapa atual, sem data informada | Codex (OpenAI): auditoria dos CTs, elaboração dos testes de CT-05, CT-35, CT-44 e do limite de 24 horas, atualização da rastreabilidade e do README | `api/src/test/`, `app/src/features/ofertas/domain/costEstimator.test.ts`, `docs/05-qualidade/`, `README.md` | Revisão do Alex pendente: conferir os diffs e resultados e entender cada teste antes de abrir o PR |
 
 ## Responsabilidade
 
