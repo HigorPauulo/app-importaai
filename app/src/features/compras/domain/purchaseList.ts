@@ -102,7 +102,7 @@ export function countOnTheWay(purchases: readonly PurchaseListItem[]): number {
 export const STATUS_LABELS: Record<PurchaseStatus, string> = {
   AWAITING_POSTING: 'AGUARDANDO POSTAGEM',
   INTERNATIONAL_TRANSIT: 'TRÂNSITO INTERNACIONAL',
-  IN_BRAZIL: 'NO BRASIL',
+  IN_BRAZIL: 'TRÂNSITO NACIONAL',
   DELIVERED: 'ENTREGUE',
   RETURNED: 'DEVOLVIDA',
 };

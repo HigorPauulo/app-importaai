@@ -85,7 +85,7 @@ describe('buildDashboard (RF-18)', () => {
       'MONTH',
     );
     expect(statuses).toEqual([
-      { label: 'No Brasil', count: 1 },
+      { label: 'Trânsito nacional', count: 1 },
       { label: 'Trânsito internacional', count: 0 },
       { label: 'Aguardando postagem', count: 0 },
       { label: 'Entregues em outubro', count: 1 },

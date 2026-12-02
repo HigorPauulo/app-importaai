@@ -113,9 +113,8 @@ export function buildDashboard(
     };
   });
 
-  // Nomes próprios, e não o selo em minúsculas: "No Brasil" leva maiúscula.
   const openStatuses: [PurchaseStatus, string][] = [
-    ['IN_BRAZIL', 'No Brasil'],
+    ['IN_BRAZIL', 'Trânsito nacional'],
     ['INTERNATIONAL_TRANSIT', 'Trânsito internacional'],
     ['AWAITING_POSTING', 'Aguardando postagem'],
   ];

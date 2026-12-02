@@ -20,7 +20,7 @@ public class PurchaseStates {
                            String computedAt, String statusSince, String claimWindowEndsOn) {}
     record Purchase(UUID id, long owner, LocalDate deadline, LocalDate receivedAt, OffsetDateTime archivedAt,
                     BigDecimal tax, LocalDate taxDue, OffsetDateTime taxPaid, Long eventId, String stage,
-                    OffsetDateTime eventAt, Long activityId, OffsetDateTime activityAt) {}
+                    OffsetDateTime eventAt, Long activityId, OffsetDateTime activityAt, OffsetDateTime receivedInBrazilAt) {}
     record Occurrence(String reason, String key, String message) {}
 
     private final TrackingDao dao;
@@ -37,17 +37,20 @@ public class PurchaseStates {
     static Snapshot describe(Purchase purchase, LocalDate today) {
         String stage = purchase.stage();
         String status = purchase.receivedAt() != null ? "DELIVERED" : switch (stage == null ? "" : stage) {
-            case "POSTED", "ORIGIN_DEPARTURE", "INTERNATIONAL_TRANSIT" -> "INTERNATIONAL_TRANSIT";
-            case "ARRIVED_BRAZIL", "CUSTOMS", "AWAITING_PAYMENT", "DOMESTIC_TRANSIT", "OUT_FOR_DELIVERY" -> "IN_BRAZIL";
             case "DELIVERED" -> "DELIVERED";
             case "RETURNED" -> "RETURNED";
-            default -> "AWAITING_POSTING";
+            default -> purchase.receivedInBrazilAt() != null ? "IN_BRAZIL"
+                    : stage == null ? "AWAITING_POSTING" : "INTERNATIONAL_TRANSIT";
         };
         List<String> flags = new ArrayList<>();
         LocalDate claimEnd = purchase.deadline().plusDays(30);
         String eventAt = purchase.eventAt() == null ? null : purchase.eventAt().toString();
         String activityAt = purchase.activityAt() == null ? null : purchase.activityAt().toString();
-        String statusSince = purchase.receivedAt() == null ? eventAt : purchase.receivedAt().toString();
+        String statusSince = switch (status) {
+            case "IN_BRAZIL" -> purchase.receivedInBrazilAt().toString();
+            case "DELIVERED" -> purchase.receivedAt() == null ? eventAt : purchase.receivedAt().toString();
+            default -> eventAt;
+        };
         if (!status.equals("DELIVERED") && !status.equals("RETURNED")) {
             if (purchase.tax() == null && "AWAITING_PAYMENT".equals(stage)) {
                 flags.add("TAX_TO_REGISTER");

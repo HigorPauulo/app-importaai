@@ -22,7 +22,8 @@ class SimulatedTrackingSource implements TrackingSource {
         return switch (code) {
             case "IMPORTAAI01" -> List.of(
                     new Event(postedAt, "Postado na origem (simulação)", "China", "POSTED"),
-                    new Event(checkpoint, "Aguardando pagamento de taxa (simulação)", "Curitiba/PR", "AWAITING_PAYMENT"));
+                    new Event(checkpoint, "Objeto recebido pelos Correios do Brasil (simulação)", "Curitiba/PR", "ARRIVED_BRAZIL"),
+                    new Event(checkpoint.plusMinutes(1), "Aguardando pagamento de taxa (simulação)", "Curitiba/PR", "AWAITING_PAYMENT"));
             case "IMPORTAAI02" -> List.of(
                     new Event(postedAt, "Em trânsito internacional (simulação)", "China", "INTERNATIONAL_TRANSIT"));
             case "IMPORTAAI03" -> List.of(
