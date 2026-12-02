@@ -6,12 +6,13 @@ Liga cada requisito à regra que o governa, aos dados que usa, às telas que o m
 
 ## Estado desta cópia
 
-O PR [#29](https://github.com/HigorPauulo/app-importaai/pull/29) propõe a cobertura automatizada dos CTs indicados abaixo e aguarda revisão e merge. A indicação na coluna PR identifica cobertura de teste, não implementação de código de produção.
+O PR [#29](https://github.com/HigorPauulo/app-importaai/pull/29) propõe a cobertura automatizada dos CTs indicados abaixo. A indicação na coluna PR identifica cobertura de teste, não implementação de código de produção. Os resultados a seguir foram executados localmente em 02/12/2026.
 
 | Execução | Resultado | Observação |
 |---|---|---|
-| App, `npm test -- --runInBand` | Aprovado: 16 suítes, 106 testes | Inclui o teste da cotação com exatamente 24 horas |
-| API, `sh ./mvnw test` | Compilação concluída; 4 testes de integração pulados | `IMPORTAAI_E2E_DB` não estava configurada; os testes HTTP dependem do banco E2E |
+| App, `npm test -- --runInBand` | Aprovado: 19 suítes, 114 testes | Inclui o teste da cotação com exatamente 24 horas |
+| App, lint e tipos | Aprovados: `npm run lint -- --max-warnings=0` e `npx tsc --noEmit` | Sem avisos de lint nem erros de tipos |
+| API, `sh ./mvnw -B -ntp verify` | Aprovado: 10 testes, 0 falhas, 0 erros, 0 pulados | PostgreSQL 18; CT-44 continua parcial porque a sincronização responde `NOT_FOUND` no item, não HTTP 404 |
 
 ---
 

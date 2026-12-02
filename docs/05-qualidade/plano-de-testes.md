@@ -43,7 +43,7 @@ Como o sistema é verificado: níveis de teste, dados de referência e os 66 cas
 | CT-02 | RF-01 | Criar conta com e-mail já usado | Erro junto ao e-mail; nenhuma conta criada | M | — |  |
 | CT-03 | RF-02 | Entrar com credencial correta | Sessão iniciada; token no armazenamento seguro | M | — |  |
 | CT-04 | RF-02 | Entrar com senha errada | Mensagem única, sem dizer qual campo errou | M | — |  |
-| CT-05 | RF-02, RN08 | Errar 5 vezes e tentar a 6ª com a senha certa | Recusado, informando os 15 minutos | A | Sim | Pulado: IMPORTAAI_E2E_DB ausente |
+| CT-05 | RF-02, RN08 | Errar 5 vezes e tentar a 6ª com a senha certa | Recusado, informando os 15 minutos | A | Sim | Passou em 02/12/2026 com PostgreSQL 18. [Teste](../../api/src/test/java/br/com/importaai/ImportaAiIntegrationTest.java) |
 | CT-06 | RF-03 | Alterar o nome e sair | Nome atualizado; volta para T01; token removido | M | — |  |
 
 ### Ofertas e simulação
@@ -88,7 +88,7 @@ Como o sistema é verificado: níveis de teste, dados de referência e os 66 cas
 | CT-32 | RF-15, RN05 | Prazo há 27 dias, sem entrega | Alerta com 3 dias restantes | A | Não localizado | — |
 | CT-33 | RF-16, RN04 | Evento "Aguardando pagamento" sem taxa | "Registrar taxa" e alerta com push | A | Não localizado | — |
 | CT-34 | RF-16, RN04 | Registrar taxa vencendo em 5 dias e não pagar | Lembretes em 5 dias, 2 dias e no dia; depois, "Taxa vencida" | M | — |  |
-| CT-35 | RF-17, RN06 | Avaliar a mesma compra atrasada 3 vezes; ler; nova ocorrência | Um só não lido; depois da leitura e nova ocorrência, outro | A | Sim | Pulado: IMPORTAAI_E2E_DB ausente |
+| CT-35 | RF-17, RN06 | Avaliar a mesma compra atrasada 3 vezes; ler; nova ocorrência | Um só não lido; depois da leitura e nova ocorrência, outro | A | Sim | Passou em 02/12/2026 com PostgreSQL 18. [Teste](../../api/src/test/java/br/com/importaai/rastreio/TrackingAlertsIntegrationTest.java) |
 | CT-36 | RF-17, RN11 | 50 lidos e 3 não lidos; ler mais um | Sai o lido mais antigo; os não lidos ficam | A | Não localizado | — |
 
 ### Painel e uso sem conexão
@@ -107,7 +107,7 @@ Como o sistema é verificado: níveis de teste, dados de referência e os 66 cas
 | CT | Req. | Cenário | Esperado | Tipo | Cobertura automatizada | Resultado |
 |:---:|:---:|---|---|:---:|---|---|
 | CT-43 | RF-21 | Bloquear uma conta; ela tenta entrar | Acesso negado; T13 mostra autor e data | M | — |  |
-| CT-44 | RF-21, RN08 | Usuário A pede compra de B; procurar rota de compras no admin | A recebe 404; não existe a rota | A | Parcial | Pulado: sync retorna NOT_FOUND no item, não HTTP 404 |
+| CT-44 | RF-21, RN08 | Usuário A pede compra de B; procurar rota de compras no admin | A recebe 404; não existe a rota | A | Parcial | Teste passou em 02/12/2026; sync retorna HTTP 200 com `NOT_FOUND` no item, não HTTP 404 |
 | CT-45 | RF-22 | Cotação manual de EUR fora de ±50% | Pede confirmação; grava como manual com autor | M | — |  |
 | CT-46 | RF-22, RN10 | Publicar versão 4 com vigência futura | Simulação de hoje igual; na nova data usa a versão 4 | A | Sim | Passou no app |
 | CT-47 | RF-23, RN03 | Fonte simulada falhando em 3 compras | Execução "parcial" com causa em T15 | M | — |  |
@@ -116,14 +116,14 @@ Como o sistema é verificado: níveis de teste, dados de referência e os 66 cas
 
 | CT | Req. | Cenário | Esperado | Tipo | Cobertura automatizada | Resultado |
 |:---:|:---:|---|---|:---:|---|---|
-| CT-48 | RF-20 | Enviar a mesma criação duas vezes (resposta perdida) | `accepted` nas duas; uma linha só | A | Sim | Pulado: IMPORTAAI_E2E_DB ausente |
+| CT-48 | RF-20 | Enviar a mesma criação duas vezes (resposta perdida) | `accepted` nas duas; uma linha só | A | Sim | Passou em 02/12/2026 com PostgreSQL 18. [Teste](../../api/src/test/java/br/com/importaai/ImportaAiIntegrationTest.java) |
 | CT-49 | RF-20 | Editar a mesma compra em dois aparelhos e sincronizar os dois | O segundo recebe `SYNC_CONFLICT` com a versão do primeiro | A | Parcial | Pulado: testa conflito de versão sem dois aparelhos |
 | CT-50 | RF-20 | Excluir loja no aparelho A; sincronizar B | A loja some de B | M | — |  |
 | CT-51 | RF-20 | Cursor com 40 dias e uma compra pendente | Retrato completo (`reset`); a compra pendente é enviada e mantida | A | Parcial | Pulado: testa reset inicial, não cursor de 40 dias |
 | CT-52 | RF-20 | Editar compra em B que foi excluída em A | `NOT_FOUND`; edição descartada com aviso | A | Não localizado | — |
 | CT-53 | RF-10, RN01 | Confirmar recebimento de compra em trânsito e atrasada | Situação Entregue; sinalização de atraso some; nenhum alerta novo | M | — |  |
 | CT-54 | RF-03, RF-21 | Sair da conta; depois, bloquear outra conta pelo administrador | Renovação recusada com `SESSION_EXPIRED` nos dois casos | A | Não localizado | — |
-| CT-55 | RNF-02 | Reusar um token de renovação já trocado | Toda a família revogada; o token novo também deixa de valer | A | Sim | Pulado: IMPORTAAI_E2E_DB ausente |
+| CT-55 | RNF-02 | Reusar um token de renovação já trocado | Toda a família revogada; o token novo também deixa de valer | A | Sim | Passou em 02/12/2026 com PostgreSQL 18. [Teste](../../api/src/test/java/br/com/importaai/ImportaAiIntegrationTest.java) |
 | CT-56 | RN06, RN11 | Ler o alerta de atraso, reavaliar; aplicar a retenção e reavaliar | Nenhum alerta novo em nenhum dos dois casos | A | Não localizado | — |
 | CT-57 | RF-20, RN01 | Compra passa a Entregue; o aparelho faz dois pulls seguidos | `purchaseStates` traz a compra como `DELIVERED` nos dois; no aparelho continua Entregue, com campos travados | A | Parcial | Pulado: não testa dois pulls após entrega |
 | CT-58 | RF-23 | Execução de rastreio deixada `RUNNING` há 41 min; rodar a rotina | A órfã vira `FAILED` com a causa; a nova execução abre e roda | A | Não localizado | — |
