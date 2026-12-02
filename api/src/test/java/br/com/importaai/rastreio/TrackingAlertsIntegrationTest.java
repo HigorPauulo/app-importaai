@@ -58,10 +58,14 @@ class TrackingAlertsIntegrationTest {
         Map<String, Object> storeItem = mutation("store", store, 0,
                 Map.of("name", "Loja CT-35", "countryCode", "CN"));
         Map<String, Object> purchaseItem = mutation("purchase", purchase, 0, Map.of(
-                "storeId", store, "productDescription", "Compra atrasada", "trackingCode", "CT3501",
+                "storeId", store, "productDescription", "Compra atrasada", "trackingCode", "CT35000001",
                 "purchaseDate", today.minusDays(20).toString(), "promisedDate", today.minusDays(1).toString(),
                 "amount", "100.00", "currency", "USD"));
-        send("POST", "/sync/push", access, Map.of("items", List.of(purchaseItem, storeItem)), 200);
+        JsonNode pushResults = send("POST", "/sync/push", access,
+                Map.of("items", List.of(purchaseItem, storeItem)), 200).path("results");
+        assertThat(pushResults.size()).isEqualTo(2);
+        assertThat(pushResults.get(0).path("status").asString()).isEqualTo("accepted");
+        assertThat(pushResults.get(1).path("status").asString()).isEqualTo("accepted");
 
         jobs.alerts();
         jobs.alerts();
