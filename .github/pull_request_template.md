@@ -18,7 +18,7 @@ Closes #
 
 ## Como foi verificado
 
-- [ ] Gate do lado alterado verde (`./mvnw verify` na API · `lint`, `tsc --noEmit` e `test` no app)
+- [ ] Gate do lado alterado verde (`./mvnw verify` na API com `IMPORTAAI_E2E_*` definidas, sem testes pulados · `lint`, `tsc --noEmit` e `test` no app)
 - [ ] Critérios de aceite conferidos **no aparelho físico** (se mexeu em tela)
 - [ ] Tela com os quatro estados: carregando, vazio, erro, conteúdo (se mexeu em tela)
 - [ ] Migration nova, sem editar migration aplicada; `schema.dbml` e modelo de dados atualizados (se mexeu no banco)

@@ -87,6 +87,10 @@ O projeto é acadêmico e a disciplina é **POO com Banco de Dados**. Por isso:
 | App | `cd app && npm run lint && npx tsc --noEmit && npm test` |
 | Docs | links relativos válidos; tabelas de rastreabilidade coerentes |
 
+Sem `IMPORTAAI_E2E_DB`, `IMPORTAAI_E2E_USER` e `IMPORTAAI_E2E_PASSWORD` apontando para um banco vazio, o
+`verify` da API **pula os testes de integração e termina verde**. Gate local só vale com elas definidas
+([README](README.md), seção de testes). PR vindo de fork não roda a CI: rode o gate localmente antes de aprovar.
+
 Build verde não basta: critério de aceite só vale verificado **no aparelho físico**.
 
 ---
