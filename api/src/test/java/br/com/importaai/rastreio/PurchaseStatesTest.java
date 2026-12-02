@@ -13,7 +13,7 @@ class PurchaseStatesTest {
     void unclassifiedUpdateRestartsTheStallCountdownWithoutChangingTheStage() {
         var purchase = new PurchaseStates.Purchase(UUID.randomUUID(), 1, LocalDate.parse("2026-12-03"),
                 null, null, null, null, null, 8L, "INTERNATIONAL_TRANSIT",
-                OffsetDateTime.parse("2026-10-05T12:00:00Z"), 9L, OffsetDateTime.parse("2026-11-24T12:00:00Z"), null);
+                OffsetDateTime.parse("2026-10-05T12:00:00Z"), 9L, OffsetDateTime.parse("2026-11-24T12:00:00Z"), null, null);
         var today = LocalDate.parse("2026-12-01");
 
         var snapshot = PurchaseStates.describe(purchase, today);

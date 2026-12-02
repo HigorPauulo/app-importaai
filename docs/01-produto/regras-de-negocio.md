@@ -33,6 +33,7 @@ A situação considera o **último evento classificado** e se já houve confirma
 | nenhuma | Aguardando postagem |
 | Objeto em movimento, antes de "Objeto recebido pelos Correios do Brasil" | Trânsito internacional |
 | A partir de "Objeto recebido pelos Correios do Brasil", mesmo com atualizações posteriores da transportadora internacional | Trânsito nacional |
+| "Importação não autorizada", até haver confirmação de entrega ou devolução | Importação recusada |
 | Entregue | **Entregue** (final) |
 | Devolvido | **Devolvida** (final) |
 | qualquer, com recebimento confirmado pelo usuário | **Entregue** (final) |

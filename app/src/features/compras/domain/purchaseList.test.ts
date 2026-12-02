@@ -49,6 +49,16 @@ const archived = purchase({ id: 'antiga', status: 'DELIVERED', archivedAt: '2026
 const all = [kindleCase, watch, headphones, keyboard, archived];
 
 describe('groupPurchases', () => {
+  it('destaca a importação recusada sem contar o pacote entre os que estão a caminho', () => {
+    const refused = purchase({ status: 'IMPORT_REFUSED' });
+    expect(groupPurchases([refused])).toEqual([
+      { key: 'IMPORT_REFUSED', title: 'Importação recusada', purchases: [refused] },
+    ]);
+    expect(filterPurchases([refused], 'ATTENTION', '')).toEqual([refused]);
+    expect(filterPurchases([refused], 'IN_TRANSIT', '')).toEqual([]);
+    expect(countOnTheWay([refused])).toBe(0);
+  });
+
   it('agrupa por prioridade e ordena pelo prazo mais próximo', () => {
     const sections = groupPurchases(filterPurchases(all, 'ALL', ''));
 

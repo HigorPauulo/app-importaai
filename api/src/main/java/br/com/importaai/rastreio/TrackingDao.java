@@ -15,7 +15,7 @@ class TrackingDao {
     private static final String STATE_DATA = """
             select p.id, p.user_id, p.promised_date, p.received_at, p.archived_at, p.tax_amount, p.tax_due_date, p.tax_paid_at,
                    e.id as event_id, e.stage, e.occurred_at, activity.id as activity_id, activity.occurred_at as activity_at,
-                   handoff.occurred_at as received_in_brazil_at
+                   handoff.occurred_at as received_in_brazil_at, refusal.occurred_at as import_refused_at
             from purchases p left join lateral (
                 select id, stage, occurred_at from tracking_events
                 where purchase_id = p.id and stage <> 'OTHER'
@@ -28,7 +28,11 @@ class TrackingDao {
                 select occurred_at from tracking_events where purchase_id = p.id
                 and description ~* '^[[:space:]]*objeto[[:space:]]+recebido[[:space:]]+pelos?[[:space:]]+correios[[:space:]]+do[[:space:]]+brasil([[:space:][:punct:]]|$)'
                 order by occurred_at, id limit 1
-            ) handoff on true where p.deleted_at is null
+            ) handoff on true left join lateral (
+                select occurred_at from tracking_events where purchase_id = p.id
+                and description ~* '^[[:space:]]*importa[çc][ãa]o[[:space:]]+n[ãa]o[[:space:]]+autorizada([[:space:][:punct:]]|$)'
+                order by occurred_at desc, id desc limit 1
+            ) refusal on true where p.deleted_at is null
             """;
 
     private final JdbcTemplate jdbc;
@@ -53,7 +57,8 @@ class TrackingDao {
                 rs.getObject("tax_paid_at", OffsetDateTime.class), rs.getObject("event_id", Long.class),
                 rs.getString("stage"), rs.getObject("occurred_at", OffsetDateTime.class),
                 rs.getObject("activity_id", Long.class), rs.getObject("activity_at", OffsetDateTime.class),
-                rs.getObject("received_in_brazil_at", OffsetDateTime.class)), parameters);
+                rs.getObject("received_in_brazil_at", OffsetDateTime.class),
+                rs.getObject("import_refused_at", OffsetDateTime.class)), parameters);
     }
 
     List<Target> open() {
