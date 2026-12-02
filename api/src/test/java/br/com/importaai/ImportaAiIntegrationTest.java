@@ -68,6 +68,35 @@ class ImportaAiIntegrationTest {
     }
 
     @Test
+    void pedidoDeCompraAlheiaRetornaNotFoundEAdminNaoTemRotaDeComprasCT44() throws Exception {
+        String ownerAccess = register("Dono CT-44").path("accessToken").asString();
+        String otherAccess = register("Outro CT-44").path("accessToken").asString();
+        String adminAccess = send("POST", "/auth/login", null,
+                Map.of("email", "admin@e2e.importaai.test", "password", "ImportaAiE2e582"), 200)
+                .path("accessToken").asString();
+
+        String store = uuidV7();
+        String purchase = uuidV7();
+        LocalDate today = LocalDate.now(ZoneId.of("America/Sao_Paulo"));
+        Map<String, Object> storeItem = mutation("store", store, 0,
+                Map.of("name", "Loja CT-44", "countryCode", "CN"));
+        Map<String, Object> purchaseItem = mutation("purchase", purchase, 0, Map.of(
+                "storeId", store, "productDescription", "Compra do dono", "trackingCode", "CT4401",
+                "purchaseDate", today.toString(), "promisedDate", today.plusDays(10).toString(),
+                "amount", "100.00", "currency", "USD"));
+        send("POST", "/sync/push", ownerAccess, Map.of("items", List.of(purchaseItem, storeItem)), 200);
+
+        JsonNode denied = send("POST", "/sync/push", otherAccess, Map.of("items",
+                List.of(mutation("purchase", purchase, 1, Map.of("notes", "acesso indevido")))), 200);
+        assertThat(denied.path("results").get(0).path("error").path("code").asString()).isEqualTo("NOT_FOUND");
+        assertThat(send("GET", "/sync/pull", otherAccess, null, 200).path("purchases").size()).isZero();
+
+        HttpRequest adminRoute = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/admin/purchases"))
+                .header("Authorization", "Bearer " + adminAccess).GET().build();
+        assertThat(http.send(adminRoute, HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(404);
+    }
+
+    @Test
     void synchronizesOfflineChangesWithoutDuplicatesAndIsolatesAccounts() throws Exception {
         JsonNode buyer = register("Comprador A");
         String access = buyer.path("accessToken").asString();
