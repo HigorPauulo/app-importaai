@@ -38,7 +38,44 @@ compose.yml   API e PostgreSQL para desenvolvimento
 
 ## Como rodar
 
-### Docker e emulador do Android Studio
+### macOS: Docker e emulador do Android Studio
+
+Use Docker Desktop para Mac com contêineres Linux, Node 24, Java 21 e Android Studio com o Android SDK. No Terminal, na raiz do repositório, crie os arquivos de ambiente somente se ainda não existirem. Preencha `POSTGRES_PASSWORD` e `IMPORTAAI_JWT_SECRET` em `.env`; o segredo do JWT precisa ter pelo menos 32 bytes. Para criar a primeira conta administrativa, preencha `IMPORTAAI_ADMIN_EMAIL` e `IMPORTAAI_ADMIN_PASSWORD` antes de iniciar a API.
+
+```sh
+if [ ! -f .env ]; then cp .env.example .env; fi
+docker compose up --build -d
+docker compose ps
+curl --fail --silent --show-error http://localhost:8080/api/v1/health
+```
+
+Abra o emulador Android pelo **Device Manager** no Android Studio. Crie `app/.env` a partir do exemplo apenas se ainda não existir e use `10.0.2.2` para acessar a porta publicada no computador a partir do emulador. Se mudar `IMPORTAAI_API_PORT` no Compose, ajuste a porta em `app/.env` e reinicie o Expo.
+
+```sh
+if [ ! -f app/.env ]; then cp app/.env.example app/.env; fi
+cd app
+npm ci
+npm run android
+```
+
+Para usar o Expo Go no emulador com um SDK compatível, rode `npx expo start --android` dentro de `app/`. Na tela **Entrar**, abra **Teste de conexão** e toque em **Testar conexão**. Para exercitar a falha de conexão, volte à raiz do repositório, pare e inicie novamente a API:
+
+```sh
+docker compose stop api
+docker compose up -d api
+```
+
+Os equivalentes para os comandos exclusivos do bloco Windows abaixo são:
+
+| Windows PowerShell | Terminal do macOS |
+|---|---|
+| `Invoke-RestMethod http://localhost:8080/api/v1/health` | `curl --fail --silent --show-error http://localhost:8080/api/v1/health` |
+| `Set-Location app` | `cd app` |
+| `.\mvnw.cmd spring-boot:run` | `sh ./mvnw spring-boot:run` |
+
+Os comandos `adb` mais adiante também funcionam no Terminal do macOS sem alterações.
+
+### Windows: Docker e emulador do Android Studio
 
 Use Docker Desktop com contêineres Linux, Node 24, Java 21 e Android Studio com o Android SDK. Na raiz do repositório, copie `.env.example` para `.env` se o arquivo ainda não existir. Preencha `POSTGRES_PASSWORD` e `IMPORTAAI_JWT_SECRET` com valores próprios. O segredo do JWT precisa ter pelo menos 32 bytes. Para criar a primeira conta administrativa, preencha `IMPORTAAI_ADMIN_EMAIL` e `IMPORTAAI_ADMIN_PASSWORD` antes de iniciar a API.
 
